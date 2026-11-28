@@ -21,7 +21,8 @@ description starts with what it needs and what it works with.
 | [qol](mods/qol/) | nothing extra | deposit all, vendor a tab, sorting, loot, prices; more with the Exciting build |
 | [harvestcrafts](mods/harvestcrafts/) | nothing extra | the Harvest crafts the game removed, as chat commands |
 | [minionunnerf](mods/minionunnerf/) | nothing extra | spectres and minions as before their nerfs; any corpse can be a spectre |
-| [statecontrol](mods/statecontrol/) | LocalExile 0.6.1-beta | save and load characters and the stash, stash tab tools, level 100 characters |
+| [statecontrol](mods/statecontrol/) | LocalExile 0.6.1-beta | save and load characters and the stash, stash tab tools, level 100 characters, set your level, complete the Pantheon, rename your character |
+| [namesmith](mods/namesmith/) | nothing extra (monster names: the Exciting build) | `/rename` an item, and far more varied generated names for rare items and rare monsters |
 
 **The Exciting build** is LocalExile with what these mods need that is not in LocalExile yet:
 https://github.com/marshmellion/LocalExile/tree/exciting/Exciting (its README walks you through the install; the easiest
@@ -101,6 +102,7 @@ works with. The maintainers publish the releases of the mods in this repository.
 | [qol](mods/qol/) | deposit all, vendor a stash tab, sorting, loot and prices |
 | [harvestcrafts](mods/harvestcrafts/) | the Harvest crafts the game removed, as chat commands |
 | [minionunnerf](mods/minionunnerf/) | spectres and minions as before their nerfs; any corpse can be a spectre |
+| [namesmith](mods/namesmith/) | `/rename` an item; bigger generated names for rare items and rare monsters (monsters need the Exciting build) |
 
 ## Contributing
 People and AI agents are both welcome. Start with [AGENTS.md](AGENTS.md): how a mod is laid out, the rules, and how to
