@@ -31,6 +31,8 @@ public sealed class StateControlMod : IMod
     // is dropped, not loaded at some later logout.
     readonly ConcurrentDictionary<Guid, (CharacterState State, DateTimeOffset Asked)> _pending = new();
     static readonly TimeSpan PendingFor = TimeSpan.FromMinutes(2);
+    // The characters to rename once they have left the game (/state rename_character), by character id.
+    readonly ConcurrentDictionary<Guid, (string Name, DateTimeOffset Asked)> _renames = new();
     Choices _choices = new(1000, 24);
     Action<string> _log = _ => { };
 
@@ -44,6 +46,14 @@ public sealed class StateControlMod : IMod
         _log = mod.Log;
         GameEvents.CharacterAtRest.Add(id, player =>
         {
+            if (player.Character.Id is { } renamed && _renames.TryRemove(renamed, out var rename))
+            {
+                string old = Accounts.GetCharacter(renamed)?.Name ?? "?";
+                if (DateTimeOffset.UtcNow - rename.Asked > PendingFor) _log($"{old}: not renamed to {rename.Name}: asked at {rename.Asked:u}, before its last save");
+                else if (Accounts.FindCharacter(rename.Name) is { } taken && taken.Id != renamed) _log($"{old}: not renamed: {rename.Name} is taken");
+                else if (!Accounts.RenameCharacter(renamed, rename.Name)) _log($"{old}: not renamed to {rename.Name}: the save database refused it");
+                else { CharacterEquipmentState.Replaced(old); _log($"{old} is now {rename.Name}"); }
+            }
             if (player.Character.Id is not { } character || !_pending.TryRemove(character, out var pending)) return Task.CompletedTask;
             var state = pending.State;
             if (DateTimeOffset.UtcNow - pending.Asked > PendingFor) _log($"{state.Record.Name}: state of {state.At:u} not loaded: the load was asked at {pending.Asked:u}, before its last save");
@@ -291,6 +301,48 @@ public sealed class StateControlMod : IMod
             await Game.SendTabListAgain(player, InstanceStash.Personal);
             _log($"stash {key}: removed {names.Count} tab(s), {items} item(s)");
             await player.Commands!.Reply($"State Control: removed {(all ? $"all {names.Count} tabs" : string.Join(", ", names))} ({items} item(s)). /state undo_stash puts them back.");
+        }),
+        ["level"] = ("level <1-100> (set this character's level: its passive points follow, and going down takes back the last passives allocated)", async args =>
+        {
+            if (args.Length != 1 || !int.TryParse(args[0], out int level) || level is < 1 or > 100)
+            { await player.Commands!.Reply("State Control: /state level <1-100>."); return; }
+            int before = player.Pools.Level;
+            if (level == before) { await player.Commands!.Reply($"State Control: this character is level {level} already."); return; }
+            int allocated = player.Character.Passives.Count;
+            if (!await Program.WorldOf(player).SetLevelAsync(level, "State Control"))
+            { await player.Commands!.Reply("State Control: the level could not be set (a dead hardcore character keeps its level)."); return; }
+            int taken = Math.Max(0, allocated - player.Character.Passives.Count);
+            _log($"{Program.CharacterName(player)}: level {before} to {level}");
+            await player.Commands!.Reply($"State Control: level {before} to {level}: {Math.Abs(level - before)} passive point(s) {(level > before ? "more" : "fewer")}"
+                + (taken > 0 ? $"; the last {taken} passive(s) allocated were taken back" : "") + ".");
+        }),
+        ["pantheon"] = ("pantheon (every Pantheon god unlocked with all its upgrades)", async _ =>
+        {
+            var flags = new List<string>();
+            foreach (var god in PantheonCatalog.Default.Gods)
+            {
+                if (god.Disabled || god.UnlockFlag is not { } unlock) continue;
+                flags.Add(unlock);
+                flags.AddRange(god.Upgrades.Select(u => u.Flag).OfType<string>());
+            }
+            flags = [.. flags.Distinct()];
+            if (flags.Count == 0) { await player.Commands!.Reply("State Control: this server has no Pantheon data."); return; }
+            await Program.WorldOf(player).SetQuestFlagsAsync(flags);
+            _log($"{Program.CharacterName(player)}: Pantheon completed ({flags.Count} flags)");
+            await player.Commands!.Reply($"State Control: every Pantheon god is unlocked with its upgrades. Choose yours in the Pantheon panel (or at Sin).");
+        }),
+        ["rename_character"] = ("rename_character <new name> (rename this character: 3 to 23 letters, digits, _ or -; you return to character selection)", async args =>
+        {
+            if (args.Length != 1 || args[0].Length is < 3 or > 23 || !args[0].All(c => char.IsLetterOrDigit(c) || c is '_' or '-'))
+            { await player.Commands!.Reply("State Control: /state rename_character <new name>: one word of 3 to 23 letters, digits, _ or -."); return; }
+            string name = args[0];
+            if (player.Character.Id is not { } id || Accounts.GetCharacter(id) is not { } record) { await player.Commands!.Reply("State Control: this character has no account record."); return; }
+            if (string.Equals(record.Name, name, StringComparison.Ordinal)) { await player.Commands!.Reply("State Control: that is its name already."); return; }
+            if (Accounts.FindCharacter(name) is { } taken && taken.Id != id) { await player.Commands!.Reply($"State Control: the name {name} is taken."); return; }
+            // The save is kept under the character's name, so it is renamed once this connection has made its last save.
+            _renames[id] = (name, DateTimeOffset.UtcNow);
+            _log($"{record.Name}: to be renamed {name} at rest");
+            _ = Program.EndAsync(player, "character renamed", $"State Control: {record.Name} is now {name}. Select your character again.");
         }),
         ["make_characters"] = ("make_characters [campaign] (a level 100 character of every ascendancy; campaign: at the end of the story)", async args =>
         {

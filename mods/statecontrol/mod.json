@@ -3,7 +3,7 @@
   "name": "State Control",
   "description": "Needs LocalExile 0.6.1-beta or newer (LocalExile #1170 and #1172). Works on its own. Chat commands for testing and practice, all under /state: save and load characters, sets of characters and the stash under names (/state save_character bob, /state load_character bob, /state saveall_characters mine, /state save_stash run1), list and delete saves, empty, fill, add or remove stash tabs, and make a level 100 character of every ascendancy.",
   "author": "marshmellion",
-  "version": "2.1.1",
+  "version": "2.2.0",
   "compatibleClientVersions": [
     "0.6.1-beta"
   ],

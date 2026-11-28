@@ -19,6 +19,9 @@ replaces that save.
 | `/state loadall_characters [name]` | Puts every character of that set back. You return to the character selection if yours is among them. |
 | `/state save_stash [name]` | Keeps every tab of this league's stash as it is now under that name. |
 | `/state load_stash [name]` | Puts the stash saved under that name back. |
+| `/state level <1-100>` | Sets this character's level. Its passive points follow: going up gives them, going down takes back the last passives allocated beyond the new total. |
+| `/state pantheon` | Unlocks every Pantheon god with all its upgrades. |
+| `/state rename_character <new name>` | Renames the character you play (3 to 23 letters, digits, `_` or `-`). You return to character selection, where it has its new name. Other mods' notes kept under the old name (Body Auras' picks) do not follow. |
 | `/state undo_stash` | Puts the stash back as it was before the last `load_stash`, `clear_stash`, `remove_tab` or `organise_stash`. |
 | `/state list` | The names of what is saved: characters, sets of characters and stashes. |
 | `/state delete character \| set \| stash <name>` | Forgets one save. |
