@@ -8,6 +8,34 @@ This project is for fun and education only. It is intended for local gameplay wi
 
 [Join Discord](https://discord.gg/pd2Fd5M6Hd)
 
+# Our mods (marshmellion's copy of LocalExile-Mods)
+
+This copy holds everything in [LocalExile-Mods](https://github.com/LocalExile/LocalExile-Mods) plus our mods. Every mod's
+description starts with what it needs and what it works with.
+
+| Mod | Needs | What it does |
+|---|---|---|
+| [excitingitems](mods/excitingitems/) | the Exciting build | rare surprises on drops: unique modifiers as implicits, legacy uniques and currency, new orbs |
+| [cosmeticdrops](mods/cosmeticdrops/) | cosmetics drop instead of all being owned, Cosmetic Caches (needs the Exciting build) |
+| [bodyauras](mods/bodyauras/) | every weapon effect as a Body Aura, and auras on minions, pets, totems, traps and mines (needs the Exciting build) |
+| [qol](mods/qol/) | deposit all, vendor a stash tab, sorting, loot and prices |
+| [harvestcrafts](mods/harvestcrafts/) | the Harvest crafts the game removed, as chat commands |
+| [minionunnerf](mods/minionunnerf/) | spectres and minions as before their nerfs; any corpse can be a spectre |
+| [cosmeticdrops](mods/cosmeticdrops/) | the Exciting build | cosmetics drop instead of all being owned; Cosmetic Caches |
+| [bodyauras](mods/bodyauras/) | the Exciting build, Python | every weapon effect as a Body Aura, and auras on minions, pets, totems, traps and mines |
+| [qol](mods/qol/) | nothing extra | deposit all, vendor a tab, sorting, loot, prices; more with the Exciting build |
+| [harvestcrafts](mods/harvestcrafts/) | nothing extra | the Harvest crafts the game removed, as chat commands |
+| [minionunnerf](mods/minionunnerf/) | nothing extra | spectres and minions as before their nerfs; any corpse can be a spectre |
+| [statecontrol](mods/statecontrol/) | LocalExile 0.6.1-beta | save and load characters and the stash, stash tab tools, level 100 characters |
+
+**The Exciting build** is LocalExile with what these mods need that is not in LocalExile yet:
+https://github.com/marshmellion/LocalExile/tree/exciting/Exciting (its README walks you through the install).
+
+**In Waypoint:** Mods → Browse → ⋮ → add a repository → `https://github.com/marshmellion/LocalExile-Mods` (Waypoint
+warns that it is not the official one). Our mods have no releases, so Waypoint installs them from source, on a source
+copy of LocalExile. Or download this repository (Code → Download ZIP) and copy a folder from `mods/` into your
+LocalExile's `Mods\Binaries\`.
+
 # LocalExile-Mods
 Official mods for [LocalExile](https://github.com/LocalExile/LocalExile), the local server for the Path of Exile
 **3.29.3b** client. Every mod here is maintained with the project, and contributors and new contributors are welcome to
@@ -55,6 +83,7 @@ works with. The maintainers publish the releases of the mods in this repository.
 | [pob](mods/pob/) | preview and import character builds through an external converter; requires LocalExile #639 |
 | [itemrarity](mods/itemrarity/) | 10× the chance of magic, rare and unique equipment |
 | [excitingitems](mods/excitingitems/) | rare drop surprises: unique modifiers as extra implicits, empowered modifiers and a fractured extra modifier, all configurable |
+| [statecontrol](mods/statecontrol/) | testing and practice tools: save and load characters and the stash, stash tab tools, level 100 characters |
 
 ## Contributing
 People and AI agents are both welcome. Start with [AGENTS.md](AGENTS.md): how a mod is laid out, the rules, and how to
