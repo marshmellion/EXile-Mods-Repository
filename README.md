@@ -24,12 +24,16 @@ description starts with what it needs and what it works with.
 | [statecontrol](mods/statecontrol/) | LocalExile 0.6.1-beta | save and load characters and the stash, stash tab tools, level 100 characters |
 
 **The Exciting build** is LocalExile with what these mods need that is not in LocalExile yet:
-https://github.com/marshmellion/LocalExile/tree/exciting/Exciting (its README walks you through the install).
+https://github.com/marshmellion/LocalExile/tree/exciting/Exciting (its README walks you through the install; the easiest
+way is its [`install.cmd`](https://github.com/marshmellion/LocalExile/blob/exciting/Exciting/install.cmd), which does it step by step).
 
 **In Waypoint:** Mods → Browse → ⋮ → add a repository → `https://github.com/marshmellion/LocalExile-Mods` (Waypoint
 warns that it is not the official one). Our mods have no releases, so Waypoint installs them from source, on a source
 copy of LocalExile. Or download this repository (Code → Download ZIP) and copy a folder from `mods/` into your
 LocalExile's `Mods\Binaries\`.
+
+**Keeping them up to date:** on the Exciting build, double-click `Exciting\update-all.cmd` in your install. It updates
+the build and every mod you have from this repository to its newest version (your settings stay).
 
 # LocalExile-Mods
 Official mods for [LocalExile](https://github.com/LocalExile/LocalExile), the local server for the Path of Exile
