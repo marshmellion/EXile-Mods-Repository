@@ -16,11 +16,6 @@ description starts with what it needs and what it works with.
 | Mod | Needs | What it does |
 |---|---|---|
 | [excitingitems](mods/excitingitems/) | the Exciting build | rare surprises on drops: unique modifiers as implicits, legacy uniques and currency, new orbs |
-| [cosmeticdrops](mods/cosmeticdrops/) | cosmetics drop instead of all being owned, Cosmetic Caches (needs the Exciting build) |
-| [bodyauras](mods/bodyauras/) | every weapon effect as a Body Aura, and auras on minions, pets, totems, traps and mines (needs the Exciting build) |
-| [qol](mods/qol/) | deposit all, vendor a stash tab, sorting, loot and prices |
-| [harvestcrafts](mods/harvestcrafts/) | the Harvest crafts the game removed, as chat commands |
-| [minionunnerf](mods/minionunnerf/) | spectres and minions as before their nerfs; any corpse can be a spectre |
 | [cosmeticdrops](mods/cosmeticdrops/) | the Exciting build | cosmetics drop instead of all being owned; Cosmetic Caches |
 | [bodyauras](mods/bodyauras/) | the Exciting build, Python | every weapon effect as a Body Aura, and auras on minions, pets, totems, traps and mines |
 | [qol](mods/qol/) | nothing extra | deposit all, vendor a tab, sorting, loot, prices; more with the Exciting build |
@@ -92,11 +87,16 @@ works with. The maintainers publish the releases of the mods in this repository.
 | [phreciaascendancies](mods/phreciaascendancies/) | Legacy of Phrecia's alternate ascendancy classes and the Phrecia league; a league's mod |
 | [playerbots](mods/playerbots/) | server-driven characters that play the campaign, visit the towns and join a party; a league's mod |
 | [survivors](mods/survivors/) | the Survivors league: survive the horde, skills cast themselves, an upgrade each run level; a league's mod |
-| [excitingitems](mods/excitingitems/) | rare drop surprises: unique modifiers as extra implicits, empowered modifiers and a fractured extra modifier, all configurable |
+| [excitingitems](mods/excitingitems/) | rare surprises on drops: unique modifiers as implicits, legacy uniques and currency, new orbs; needs the Exciting build |
 | [deposit](mods/deposit/) | `/deposit` at your stash sends currency, fragments, cards, essences, gems and flasks to their special tabs in one go, with a keep list |
 | [currencyaura](mods/currencyaura/) | auto-loots currency near you like gold, with optional divination cards and scarabs, an adjustable radius and a never-pick-up list |
 | [thirdringslot](mods/thirdringslot/) | the third ring slot for every character, the stat The Unseen Hand grants, without the ascendancy |
 | [statecontrol](mods/statecontrol/) | testing and practice tools: save and load characters and the stash, fill, add and remove stash tabs, make level 100 characters |
+| [cosmeticdrops](mods/cosmeticdrops/) | cosmetics drop instead of all being owned, and Cosmetic Caches; needs the Exciting build |
+| [bodyauras](mods/bodyauras/) | every weapon effect as a Body Aura, and auras on minions, pets, totems, traps and mines; needs the Exciting build |
+| [qol](mods/qol/) | deposit all, vendor a stash tab, sorting, loot and prices |
+| [harvestcrafts](mods/harvestcrafts/) | the Harvest crafts the game removed, as chat commands |
+| [minionunnerf](mods/minionunnerf/) | spectres and minions as before their nerfs; any corpse can be a spectre |
 
 ## Contributing
 People and AI agents are both welcome. Start with [AGENTS.md](AGENTS.md): how a mod is laid out, the rules, and how to
