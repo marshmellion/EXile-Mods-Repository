@@ -15,16 +15,16 @@ description starts with what it needs and what it works with.
 
 | Mod | Needs | What it does |
 |---|---|---|
-| [excitingitems](mods/excitingitems/) | the EX Build | rare surprises on drops: unique modifiers as implicits, legacy uniques and currency, new orbs |
-| [cosmeticdrops](mods/cosmeticdrops/) | the EX Build | cosmetics drop instead of all being owned; Cosmetic Caches |
-| [bodyauras](mods/bodyauras/) | the EX Build, Python | every weapon effect as a Body Aura, and auras on minions, pets, totems, traps and mines |
-| [qol](mods/qol/) | nothing extra | deposit all, vendor a tab, sorting, loot, prices; more with the EX Build |
+| [excitingitems](mods/excitingitems/) | the EX-citing Build | rare surprises on drops: unique modifiers as implicits, legacy uniques and currency, new orbs |
+| [cosmeticdrops](mods/cosmeticdrops/) | the EX-citing Build | cosmetics drop instead of all being owned; Cosmetic Caches |
+| [bodyauras](mods/bodyauras/) | the EX-citing Build, Python | every weapon effect as a Body Aura, and auras on minions, pets, totems, traps and mines |
+| [qol](mods/qol/) | nothing extra | deposit all, vendor a tab, sorting, loot, prices; more with the EX-citing Build |
 | [harvestcrafts](mods/harvestcrafts/) | nothing extra | the Harvest crafts the game removed, as chat commands |
 | [minionunnerf](mods/minionunnerf/) | nothing extra | spectres and minions as before their nerfs; any corpse can be a spectre |
 | [statecontrol](mods/statecontrol/) | LocalExile 0.6.1-beta | save and load characters and the stash, stash tab tools, level 100 characters, set your level, complete the Pantheon, rename your character |
-| [namesmith](mods/namesmith/) | nothing extra (monster names: the EX Build) | `/rename` an item, and far more varied generated names for rare items and rare monsters |
+| [namesmith](mods/namesmith/) | nothing extra (monster names: the EX-citing Build) | `/rename` an item, and far more varied generated names for rare items and rare monsters |
 
-**The EX Build** is LocalExile with what these mods need that is not in LocalExile yet:
+**The EX-citing Build** is LocalExile with what these mods need that is not in LocalExile yet:
 https://github.com/marshmellion/LocalExile/tree/exciting/Exciting (its README walks you through the install; the easiest
 way is its [`install.cmd`](https://github.com/marshmellion/LocalExile/blob/exciting/Exciting/install.cmd), which does it step by step).
 
@@ -33,7 +33,7 @@ warns that it is not the official one). Our mods have no releases, so Waypoint i
 copy of LocalExile. Or download this repository (Code → Download ZIP) and copy a folder from `mods/` into your
 LocalExile's `Mods\Binaries\`.
 
-**Keeping them up to date:** on the EX Build, double-click `Exciting\update-all.cmd` in your install. It updates
+**Keeping them up to date:** on the EX-citing Build, double-click `Exciting\update-all.cmd` in your install. It updates
 the build and every mod you have from this repository to its newest version (your settings stay).
 
 # LocalExile-Mods
@@ -92,19 +92,19 @@ works with. The maintainers publish the releases of the mods in this repository.
 | [phreciaascendancies](mods/phreciaascendancies/) | Legacy of Phrecia's alternate ascendancy classes and the Phrecia league; a league's mod |
 | [playerbots](mods/playerbots/) | server-driven characters that play the campaign, visit the towns and join a party; a league's mod |
 | [survivors](mods/survivors/) | the Survivors league: survive the horde, skills cast themselves, an upgrade each run level; a league's mod |
-| [excitingitems](mods/excitingitems/) | rare surprises on drops: unique modifiers as implicits, legacy uniques and currency, new orbs; needs the EX Build |
+| [excitingitems](mods/excitingitems/) | rare surprises on drops: unique modifiers as implicits, legacy uniques and currency, new orbs; needs the EX-citing Build |
 | [skip-campaign](mods/skip-campaign/) | opt-in Skip Campaign toggle on character creation (with LECE, formerly NativeMods) and `/skipcampaign apply` fallback to spawn directly in Karui Shores at Lv.68 with campaign quest flags, passive books, Kitava penalties, waypoints, refund points, ascendancy trials, and starting gold |
 | [mercenaries326](mods/mercenaries326/) | 3.26 Mercenaries of Trarthus for every class: permanent mercenaries, all unique slots including body armour, optional all-zone spawning from Mud Flats, and Luminary bonuses that are on by default and can each be turned off; needs LocalExile 0.7.0-beta or later |
 | [deposit](mods/deposit/) | `/deposit` at your stash sends currency, fragments, cards, essences, gems and flasks to their special tabs in one go, with a keep list |
 | [currencyaura](mods/currencyaura/) | auto-loots currency near you like gold, with optional divination cards and scarabs, an adjustable radius and a never-pick-up list |
 | [thirdringslot](mods/thirdringslot/) | the third ring slot for every character, the stat The Unseen Hand grants, without the ascendancy |
 | [statecontrol](mods/statecontrol/) | testing and practice tools: save and load characters and the stash, fill, add and remove stash tabs, make level 100 characters |
-| [cosmeticdrops](mods/cosmeticdrops/) | cosmetics drop instead of all being owned, and Cosmetic Caches; needs the EX Build |
-| [bodyauras](mods/bodyauras/) | every weapon effect as a Body Aura, and auras on minions, pets, totems, traps and mines; needs the EX Build |
+| [cosmeticdrops](mods/cosmeticdrops/) | cosmetics drop instead of all being owned, and Cosmetic Caches; needs the EX-citing Build |
+| [bodyauras](mods/bodyauras/) | every weapon effect as a Body Aura, and auras on minions, pets, totems, traps and mines; needs the EX-citing Build |
 | [qol](mods/qol/) | deposit all, vendor a stash tab, sorting, loot and prices |
 | [harvestcrafts](mods/harvestcrafts/) | the Harvest crafts the game removed, as chat commands |
 | [minionunnerf](mods/minionunnerf/) | spectres and minions as before their nerfs; any corpse can be a spectre |
-| [namesmith](mods/namesmith/) | `/rename` an item; bigger generated names for rare items and rare monsters (monsters need the EX Build) |
+| [namesmith](mods/namesmith/) | `/rename` an item; bigger generated names for rare items and rare monsters (monsters need the EX-citing Build) |
 | [crucible](mods/crucible/) | Crucible (3.21) league: in-zone Crucible Forges, branching weapon/shield passive trees, Magmatic Ore, sell-bonus vendor rewards, Geodes/Remnants, and Forge of the Titans tree combining; a league's mod |
 
 ## Contributing
