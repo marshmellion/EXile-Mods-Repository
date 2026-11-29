@@ -1,7 +1,7 @@
 # Quality of Life (private)
 
 > **Needs:** nothing extra; on the Exciting build of LocalExile (github.com/marshmellion/LocalExile, branch exciting) its bigger stacks, price popups and currency tab additions work too.  
-> **Works with:** Exciting Items, Live Economy (prices) and the QoL client mod (panels inside the game, NativeMods).
+> **Works with:** Exciting Items, Live Economy (prices) and the QoL client mod (panels inside the game, LECE).
 
 For the private play copy only. Buttons and keybinds come from the overlay (`overlay/`), which the mod starts with the
 server; everything also works as a chat command.
@@ -42,6 +42,6 @@ The overlay needs the game in windowed or borderless windowed mode. Keys are in 
 (names like `F5`, `Ctrl+Q`, `Shift+Alt+L`). If the overlay does not appear, run `overlay/Start QoL Overlay.cmd` and
 look for `overlay/qol-overlay.log`.
 
-With the in-game QoL panels (the NativeMods client mod in `Mods\Client\qol`), the overlay hides itself while they run
+With the in-game QoL panels (the LECE client mod in `Client\Mods\qol`), the overlay hides itself while they run
 and comes back when they stop, for example with NativeMods off or when the panels did not load
 (`overlayWithInGameUi` keeps it shown alongside them).
