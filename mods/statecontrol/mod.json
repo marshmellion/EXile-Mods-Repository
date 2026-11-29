@@ -3,10 +3,8 @@
   "name": "State Control",
   "description": "Needs LocalExile 0.6.1-beta or newer. Works on its own (organise_stash names tabs so QoL's Deposit All fills them). For testing and practice: keep a character and the stash as they are, change anything, and put them back; saves last across restarts. A save name is one word (letters, digits, _ and -); without one it is \"default\"; the same name replaces the save. Commands, all under /state: save_character [name] | load_character [name] (you return to character select if it is the one you play); saveall_characters [name] | loadall_characters [name] (every character of the account as one set); save_stash [name] | load_stash [name] | undo_stash (back to before the last load, clear, remove or organise); list; delete character|set|stash <name>; level <1-100> (passive points follow); pantheon (every god and upgrade); rename_character <new name>; clear_stash confirm (tabs and gold stay); fill_stash [amount] (fills every special tab); add_tab <type> [count] [name] (normal, premium, quad, currency, map, fragment, essence, divination, unique and more); remove_tab <name> | all confirm; organise_stash confirm (a clean stash in nine folders); make_characters [campaign] (a level 100 character of every ascendancy; the account needs 21 free places). Settings: the fill amount and the starting gear of made characters.",
   "author": "marshmellion",
-  "version": "2.2.1",
-  "compatibleClientVersions": [
-    "0.6.1-beta"
-  ],
+  "version": "2.2.2",
+  "compatibleClientVersions": ["0.6.1-beta", "0.7.0-beta", "0.7.1-beta"],
   "kind": "feature",
   "depends": [
     "Game"
