@@ -23,6 +23,9 @@ description starts with what it needs and what it works with.
 | [minionunnerf](mods/minionunnerf/) | nothing extra | spectres and minions as before their nerfs; any corpse can be a spectre |
 | [statecontrol](mods/statecontrol/) | LocalExile 0.6.1-beta | save and load characters and the stash, stash tab tools, level 100 characters, set your level, complete the Pantheon, rename your character |
 | [namesmith](mods/namesmith/) | nothing extra (monster names: the EX-citing Build) | `/rename` an item, and far more varied generated names for rare items and rare monsters |
+| [lootrework](mods/lootrework/) | nothing extra | fused 3.29 parity loot rework: real PoE drop shares, 4-bucket IIQ/IIR, T0-T5 unique weights, Rogue Exile full-gear drops, Map Drop Equity |
+| [atlasexpansion](mods/atlasexpansion/) | LocalExile 0.7.1-beta (LECE for UI) | expandable radial Atlas Passive Tree window with full Crucible branch and public branch API |
+| [expandedcurrencies](mods/expandedcurrencies/) | LocalExile 0.7.1-beta (LECE for UI) | native currency tab expansion with extra league currencies, search bar, and Deposit All support |
 
 **The EX-citing Build** is LocalExile with what these mods need that is not in LocalExile yet:
 https://github.com/marshmellion/LocalExile/tree/exciting/Exciting (its README walks you through the install; the easiest

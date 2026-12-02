@@ -168,7 +168,7 @@ public sealed class StateControlMod : IMod
                 ? $"State Control: stash \"{slot}\" loaded ({items} item(s)); /state undo_stash brings back the one it replaced."
                 : $"State Control: no stash is saved as \"{slot}\". {Listed("stashes", StashScope(key))}");
         }),
-        ["undo_stash"] = ("undo_stash (the stash as it was before the last load_stash, clear_stash or remove_tab)", async _ =>
+        ["undo_stash"] = ("undo_stash (the stash as it was before the last load_stash, clear_stash, remove_tab or organise_stash)", async _ =>
         {
             string key = StashOf(player);
             int? undone = LoadStash(key, UndoKey + key, keepUndo: false);
@@ -532,6 +532,8 @@ public sealed class StateControlMod : IMod
         return Count(state);
     });
 
+    static readonly System.Reflection.FieldInfo? PreloadedTabsField = typeof(Connection).GetField("StashTabsPreloadedOnly");
+
     /// <summary>After the stash was replaced in the database: the client drops every tab it has loaded (S→C 0xc1) and gets
     /// the tab list again with them marked not loaded, so the panel asks for each (0xc7) as it shows it.</summary>
     static async Task ShowStashAgain(Player player)
@@ -541,6 +543,7 @@ public sealed class StateControlMod : IMod
             await Program.Send(player, InstanceInventories.RemoveInventory(stash.InventoryOf(tab)),
                 $"0x00c1 unload stash tab {tab} inventory {stash.InventoryOf(tab)} (State Control: the stash was replaced)");
         player.Connection.StashTabsSent.Clear();
+        (PreloadedTabsField?.GetValue(player.Connection) as HashSet<int>)?.Clear();
         await Game.SendTabListAgain(player, InstanceStash.Personal);
     }
 
@@ -754,7 +757,6 @@ public sealed class StateControlMod : IMod
     /// Jewel's seed, conqueror and version, Thread of Hope's ring, a veiled modifier's seed.</summary>
     static bool PicksSomething(string stat) => stat.Contains("_index", StringComparison.Ordinal)
         || stat.StartsWith("local_unique_jewel_alternate_tree_", StringComparison.Ordinal)
-        || stat.StartsWith("unique_jewel_grants_notable_hash_part_", StringComparison.Ordinal)
         || stat is "local_jewel_variable_ring_radius_value" or "veiled_mod_seed";
 
     /// <summary>A stat where less is better: damage the character takes, what a skill costs, flask charges used,
