@@ -94,11 +94,13 @@ works with. The maintainers publish the releases of the mods in this repository.
 | [survivors](mods/survivors/) | the Survivors league: survive the horde, skills cast themselves, an upgrade each run level; a league's mod |
 | [excitingitems](mods/excitingitems/) | rare surprises on drops: unique modifiers as implicits, legacy uniques and currency, new orbs; needs the EX-citing Build |
 | [skip-campaign](mods/skip-campaign/) | opt-in Skip Campaign toggle on character creation (with LECE, formerly NativeMods) and `/skipcampaign apply` fallback to spawn directly in Karui Shores at Lv.68 with campaign quest flags, passive books, Kitava penalties, waypoints, refund points, ascendancy trials, and starting gold |
+| [siphon-orb](mods/siphon-orb/) | custom Orb of Siphoning and Charged Orb of Siphoning currencies with a native LECE Recombinator-style modifier picker UI (and `/siphon` chat fallback) to steal an explicit modifier from one Magic or Rare item and imbue it onto another |
 | [mercenaries326](mods/mercenaries326/) | 3.26 Mercenaries of Trarthus for every class: permanent mercenaries, all unique slots including body armour, optional all-zone spawning from Mud Flats, and Luminary bonuses that are on by default and can each be turned off; needs LocalExile 0.7.0-beta or later |
 | [deposit](mods/deposit/) | `/deposit` at your stash sends currency, fragments, cards, essences, gems and flasks to their special tabs in one go, with a keep list |
 | [currencyaura](mods/currencyaura/) | auto-loots currency near you like gold, with optional divination cards and scarabs, an adjustable radius and a never-pick-up list |
 | [thirdringslot](mods/thirdringslot/) | the third ring slot for every character, the stat The Unseen Hand grants, without the ascendancy |
 | [statecontrol](mods/statecontrol/) | testing and practice tools: save and load characters and the stash, fill, add and remove stash tabs, make level 100 characters |
+| [prestige](mods/prestige/) | retire your exile with Navali in Prestige Rebirth, keep waypoints and Atlas progress, and earn a permanent bonus or league gold |
 | [cosmeticdrops](mods/cosmeticdrops/) | cosmetics drop instead of all being owned, and Cosmetic Caches; needs the EX-citing Build |
 | [bodyauras](mods/bodyauras/) | every weapon effect as a Body Aura, and auras on minions, pets, totems, traps and mines; needs the EX-citing Build |
 | [qol](mods/qol/) | deposit all, vendor a stash tab, sorting, loot and prices |
@@ -106,6 +108,9 @@ works with. The maintainers publish the releases of the mods in this repository.
 | [minionunnerf](mods/minionunnerf/) | spectres and minions as before their nerfs; any corpse can be a spectre |
 | [namesmith](mods/namesmith/) | `/rename` an item; bigger generated names for rare items and rare monsters (monsters need the EX-citing Build) |
 | [crucible](mods/crucible/) | Crucible (3.21) league: in-zone Crucible Forges, branching weapon/shield passive trees, Magmatic Ore, sell-bonus vendor rewards, Geodes/Remnants, and Forge of the Titans tree combining; a league's mod |
+| [loottools](mods/loottools/) | filter-aware Loot Magnet (`Alt+M`), AoE Pickup (`Alt+G`), atomic Ground Loot Merger (`Alt+R` + optional auto-merge), and quick Item Filter reload (`Alt+F`) with optional LECE HUD/keybinds and `/loottools` chat fallback |
+| [stashqol](mods/stashqol/) | Stash & inventory QoL: Deposit All, Vendor All, 12×5 Inventory Sort, Map 3→1 Upgrade, Blight Oil Cascade, Regex Item Roller, `Ctrl+Shift+RMB` Bulk Stack Use, PoB Passive Auto-Apply, and custom stash affinities (with optional LECE native UI and `/stashqol` fallback) |
+| [deathrecap](mods/deathrecap/) | Path of Exile 2–style Death Summary panel (with LECE) and /recap chat fallback: damage taken & mitigated by type with paired DoTs, numbered scrollable attackers, and all active ailments/debuffs |
 
 ## Contributing
 People and AI agents are both welcome. Start with [AGENTS.md](AGENTS.md): how a mod is laid out, the rules, and how to

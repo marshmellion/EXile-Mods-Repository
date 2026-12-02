@@ -21,6 +21,7 @@ public sealed class CrucibleModule : IModule
 
         module.Lifetime.Own(new Cleanup(() =>
         {
+            CrucibleNativeBridge.Clear();
             CrucibleForgeOfTheTitans.Clear();
             CrucibleEncounter.Clear();
             CrucibleTreeStorage.Clear();
@@ -116,8 +117,13 @@ public sealed class CrucibleModule : IModule
 
         // The pick in the Forge popup, from a client changed to send it (C→S 0x02ca for CrucibleRules).
         GameEvents.RulesetAction(CrucibleProtocol.CrucibleRulesetRow).Add(id, CrucibleEncounter.HandleRulesetAction);
+        // Optional LECE HostRuleset (0xA0) bridge for native Forge popup restoration (graceful fallback on vanilla clients).
+        GameEvents.Packet(InstanceRulesets.ActionId).Add(id, CrucibleEncounter.HandleHostRulesetPacket);
 
         // 11. Area generation, per-player entry, world object interaction, ticks, kills and leaving.
+        // The client looks up CrucibleRules when creating the Forge popup, so include it in the area header.
+        GameEvents.AreaRuleset.Add(id, player => CrucibleEncounter.HasForgeInLayout(player)
+            ? (CrucibleProtocol.CrucibleRulesetRow, null) : null);
         GameEvents.AreaGenerated.Add(id, async player =>
         {
             await CrucibleForgeOfTheTitans.OnAreaGenerated(player);
