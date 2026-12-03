@@ -82,7 +82,9 @@ if ($projects.Count -eq 1) {
     $built = 'project'
 } else {
     if (-not @(Get-ChildItem -LiteralPath $folder -Filter '*.cs' -File).Count) { throw "mods/$Id has no scripts and no project." }
-    Get-ChildItem -LiteralPath $folder -Force | Where-Object { $_.Name -notin 'README.md', 'bin', 'obj' } |
+    $exclude = @('README.md', 'bin', 'obj')
+    if ($manifest.nativeClient) { $exclude += 'Client' }
+    Get-ChildItem -LiteralPath $folder -Force | Where-Object { $_.Name -notin $exclude } |
         Copy-Item -Destination $stage -Recurse
     $built = 'script'
 }
@@ -103,7 +105,12 @@ if ($manifest.nativeClient) {
     }
     # Only a named folder: the default, client, is the Client project's own folder on Windows.
     if ($manifest.nativeClient.payloadDir) {
-        Copy-Item -LiteralPath (Join-Path $folder $manifest.nativeClient.payloadDir) -Destination $stage -Recurse
+        $payloadSource = Join-Path $folder $manifest.nativeClient.payloadDir
+        if (Test-Path -LiteralPath $payloadSource) {
+            Copy-Item -LiteralPath $payloadSource -Destination $stage -Recurse
+        } elseif ($manifest.nativeClient.overlays -or $manifest.nativeClient.datPatches) {
+            throw "mods/$Id declares client overlays/datPatches, but payloadDir '$($manifest.nativeClient.payloadDir)' does not exist."
+        }
     } elseif ($manifest.nativeClient.overlays -or $manifest.nativeClient.datPatches) { throw "mods/$Id brings client files: name their folder in nativeClient.payloadDir." }
 }
 
