@@ -22,6 +22,7 @@ The all-in-one Quality of Life suite for mapping, looting, inventory/stash manag
 | 3-to-1 upgrade maps in the open Map Tab | — | **Upgrade Maps** | `/qol maps` |
 | Toggle automatic ground gold collection into stash | — | — | `/qol autogold [on\|off]` |
 | Open a portal using your PoE Portal keybind without a scroll | *(PoE Portal key)* | — | `/qol portal` |
+| Unlock all Crafting Bench recipes for your current league *(aliases: `/qol crafts`, `/qol unlockrecipes`)* | — | — | `/qol recipes` |
 | Show QoL mod status and active toggles | — | — | `/qol status` |
 
 ---
@@ -32,6 +33,7 @@ The all-in-one Quality of Life suite for mapping, looting, inventory/stash manag
 - **Unique Copies Auto-Refill:** Duplicate uniques automatically go into a `Unique Copies` quad tab; pulling the displayed copy out of your Unique Tab moves the next copy right in.
 - **Filter-Aware Loot Vacuum:** Reads your active PoE loot filter from `Documents\My Games\Path of Exile` and only pulls items your filter shows (plus gold).
 - **Auto-Collect Gold & Free Portal Keybind:** Optional hands-free gold collection with native popup, plus free portals using PoE's own Use Portal Scroll keybind.
+- **Unlock All Crafting Recipes:** Run `/qol recipes` to permanently unlock every Crafting Bench recipe for your current league and sync it live to the client (no relog required).
 - **Live Economy Price Popups:** Displays Chaos/Divine value popups when picking up currency (powered by Live Economy / Faustus rates).
 - **65,000 Stack Sizes:** Raises stackable currencies to 65,000 (preserving shard/splinter/divination card stack sizes). Applied on next server start via ContentPatch.
 
