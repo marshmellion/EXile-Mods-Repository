@@ -1,7 +1,7 @@
 name: Mod release
 
-# A maintainer pushes the tag <id>-v<version>; this builds that mod's zip and makes a draft release of it, which the
-# maintainer publishes after trying it in game (AGENTS.md, "Releases"). Waypoint ignores drafts.
+# A maintainer pushes the tag <id>-v<version>; this builds that mod's zip and publishes its GitHub release
+# automatically so Waypoint picks up the prebuilt zip (including any LECE client half or project DLL) right away.
 # Project mods build against LocalExile's main, or the ref in the repository variable LOCALEXILE_REF (a release tag).
 
 on:
@@ -41,7 +41,7 @@ jobs:
       - name: Build the zip
         shell: pwsh
         run: ./LocalExile-Mods/tools/build-release.ps1 -Tag "$env:GITHUB_REF_NAME" -LocalExileRoot LocalExile -ClientSdkFeed client-sdk -OutFolder out
-      - name: Draft the release
+      - name: Publish the release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -49,5 +49,5 @@ jobs:
         run: |
           id="${TAG%-v*}"; version="${TAG##*-v}"
           name="$(jq -r .name "LocalExile-Mods/mods/$id/mod.json")"
-          gh release create "$TAG" "out/$id-$version.zip" --repo "$GITHUB_REPOSITORY" --draft \
+          gh release create "$TAG" "out/$id-$version.zip" --repo "$GITHUB_REPOSITORY" \
             --title "$name $version" --notes-file "out/$id-$version.md"
