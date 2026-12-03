@@ -1,7 +1,7 @@
 {
   "id": "atlasexpansion",
   "name": "Atlas Tree Expansion",
-  "description": "Adds an expandable radial Atlas Passive Tree window (opened from the Atlas Passive Tree screen) sharing your Atlas Passive Points per preset. Includes a full Crucible branch enabling Crucible Forges in maps in any league, spawn/XP/tree-tier/Geode clusters, an Exciting Items 10-point Keystone adding tiered unique Crucible modifiers, and a public branch API for future mods.",
+  "description": "Expandable radial Atlas Passive Tree window (shared Atlas Passive Points per preset) with a full Crucible Forge branch, Exciting Crucible Keystone, and public branch API. Includes optional LECE native UI and /atlasexp commands.",
   "author": "marshmellion",
   "version": "1.0.5",
   "kind": "feature",

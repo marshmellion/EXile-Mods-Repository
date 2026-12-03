@@ -1,36 +1,31 @@
 # Minion Unnerf
 
-> **Needs:** nothing extra.  
-> **Works with:** on its own (Body Auras can dress the spectres it makes).
+> **Compatibility:** LocalExile `0.5.0-beta` through `0.7.1-beta`+ (standalone — works on its own)  
+> **Works with:** Body Auras (dress your Spectres and Minions with any Body Aura)
 
-Undoes some spectre and minion nerfs: spectre level and minion damage and life as before 3.19, Minion Damage Support as
-before 3.15, and any monster's corpse can become a spectre, bosses too. Each part has its own setting.
+Reverts major historic Path of Exile Spectre and Minion nerfs, lets minion kills count as your own kills for on-kill effects, and lets you raise **any monster corpse in the game** (including unique monsters and bosses) as a Spectre.
 
-## Commands
+---
 
-- `/spectre [name]`: raises the nearest corpse (or the nearest one with that name) as a spectre.
+## Features
+
+- **Raise Any Corpse as a Spectre:** Removes un-raisable corpse restrictions, with separate toggles for unique monsters and map/Atlas/pinnacle bosses.
+- **Pre-3.19 Spectre Levels:** Gem level 20 raises level 76 Spectres (instead of 70), level 25 raises level 83 (instead of 78), plus configurable bonus levels up to 100.
+- **Pre-3.19 Minion Damage & Life:** Restores the ~20% damage and life lost in 3.19 (`+25% more` default, excluding AG/AW/BAMA which weren't nerfed).
+- **Pre-3.15 Minion Damage Support:** Restores 25–49% more damage scaling and removes the `25% less Maximum Life` penalty on Minion Damage / Awakened Minion Damage Support.
+- **Minion Kills Count as Yours:** Kills by your Minions, Totems, Traps, or Mines trigger your on-kill effects, charges on kill, and recovery on kill.
+
+---
+
+## Commands (`/spectre`)
+
+| Command | Description |
+| --- | --- |
+| `/spectre` | Raise the nearest corpse as a Spectre (ignores Spell Echo by default so it raises exactly one corpse) |
+| `/spectre <name>` | Raise the nearest corpse whose name matches `<name>` as a Spectre |
+
+---
 
 ## Settings
 
-Values are kept in `data\mods\minionunnerf.json`; the defaults are in `settings.json`.
-
-- `enabled` (True): Minion Unnerf on
-- **Spectres**
-  - `spectres.oldLevel` (True): Spectre level as before 3.19. Gem level 20 makes level 76 spectres (now 70), gem level 25 makes 83 (now 78).
-  - `spectres.extraLevels` (0): Extra spectre levels. Added to the spectre level after that.
-  - `spectres.maxLevel` (100): Highest spectre level
-  - `spectres.moreDamage` (0): Spectres deal more damage. A "more" multiplier on top of everything else.
-  - `spectres.moreLife` (0): Spectres have more life
-  - `spectres.anyCorpse` (True): Any monster can be a spectre. Every corpse can be raised, including monsters GGG made un-raisable.
-  - `spectres.uniques` (True): Unique monsters too. Unique monsters and bosses can be raised. A few bosses may not act right as spectres.
-  - `spectres.bosses` (True): Map and pinnacle bosses too. Off: unique monsters can be raised, but not map, Atlas or pinnacle bosses.
-  - `spectres.commandIgnoresSpellEcho` (True): /spectre raises one spectre. The /spectre command's cast does not repeat with Spell Echo (which would raise a second corpse). Your own Raise Spectre casts are unchanged.
-- **Other minions**
-  - `minions.oldScaling` (True): Minion damage and life as before 3.19. 3.19 cut the damage and life of minions (not spectres) by about 20% at gem level 20. This gives it back.
-  - `minions.moreDamage` (25): More minion damage. 25% more makes up for 20% less. Animate Guardian, Animate Weapon, Blink Arrow and Mirror Arrow are left out: 3.19 did not change their damage.
-  - `minions.moreLife` (25): More minion life
-- **Support gems**
-  - `supports.oldMinionDamage` (True): Minion Damage Support as before 3.15. 25% to 49% more damage at gem levels 1 to 20 (now 25% to 39%).
-  - `supports.noLifePenalty` (True): No "25% less maximum life" on Minion Damage Supports. 3.15 added it (the Awakened one has it too).
-- **Kills**
-  - `kills.minionKillsAreYours` (True): Minion kills count as your kills too. A kill by your minion (or your totem, trap or mine) also counts as yours: your on-kill effects, charges on kill and other "when you kill" bonuses happen for it. It still counts as the minion's kill.
+Every toggle and multiplier is individually configurable in Waypoint's Mods panel (`data/mods/minionunnerf.json`): `enabled`, `spectres.oldLevel`, `spectres.extraLevels`, `spectres.maxLevel`, `spectres.moreDamage`, `spectres.moreLife`, `spectres.anyCorpse`, `spectres.uniques`, `spectres.bosses`, `spectres.commandIgnoresSpellEcho`, `minions.oldScaling`, `minions.moreDamage`, `minions.moreLife`, `supports.oldMinionDamage`, `supports.noLifePenalty`, and `kills.minionKillsAreYours`.

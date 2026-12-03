@@ -1,54 +1,53 @@
 # State Control
 
-> **Needs:** LocalExile 0.6.1-beta or newer (LocalExile #1170 and #1172).  
-> **Works with:** Works on its own.
+> **Compatibility:** LocalExile `0.6.1-beta` through `0.7.1-beta`+ (standalone — works on its own)
 
-Chat commands for testing and practice: keep a character and the stash as they are, change anything, and put them back.
-Also: fill the stash's special tabs with everything they hold, add and remove tabs of any kind, empty the stash, and make
-a level 100 character of every ascendancy. (It was called Save States; the states it kept then still load.)
+The complete testing, build-prototyping, and stash-management toolkit (formerly *Save States* — older saves remain fully compatible). Every command starts with `/state` so it never clashes with other mods.
 
-Every command starts with `/state`, the mod's own word, so it cannot clash with another mod's. A save has a name: one
-word of letters, digits, `_` and `-`. Without a name the save is called `default`. Saving under a name that is taken
-replaces that save.
+---
 
-| Command | Does |
-|---|---|
-| `/state save_character [name]` | Keeps the character you are playing as it is now under that name: level and experience, passives, every item it carries or wears, quests, waypoints. |
-| `/state load_character [name]` | Puts the character saved under that name back as it was. If it is the one you are playing you return to the character selection; one that is in game on another client is left alone. |
-| `/state saveall_characters [name]` | Keeps every character of the account as it is now, as one set under that name. |
-| `/state loadall_characters [name]` | Puts every character of that set back. You return to the character selection if yours is among them. |
-| `/state save_stash [name]` | Keeps every tab of this league's stash as it is now under that name. |
-| `/state load_stash [name]` | Puts the stash saved under that name back. |
-| `/state level <1-100>` | Sets this character's level. Its passive points follow: going up gives them, going down takes back the last passives allocated beyond the new total. |
-| `/state pantheon` | Unlocks every Pantheon god with all its upgrades. |
-| `/state rename_character <new name>` | Renames the character you play (3 to 23 letters, digits, `_` or `-`). You return to character selection, where it has its new name. Other mods' notes kept under the old name (Body Auras' picks) do not follow. |
-| `/state undo_stash` | Puts the stash back as it was before the last `load_stash`, `clear_stash`, `remove_tab` or `organise_stash`. |
-| `/state list` | The names of what is saved: characters, sets of characters and stashes. |
-| `/state delete character \| set \| stash <name>` | Forgets one save. |
-| `/state clear_stash confirm` | Empties every tab of this league's stash. The tabs themselves and the gold stay. |
-| `/state fill_stash [amount]` | Fills each special tab with what it holds: `amount` (the `fillAmount` setting without it) in each slot of the Currency, Fragment, Essence, Divination, Delve, Blight and Delirium tabs, and one of each flask in its tab. Uniques go into the unique tab as they roll, and into two unique tabs it adds, `Unique worst rolls` and `Unique best rolls`, with every value at its worst or its best: the best is the highest number, or the lowest where less is better (damage taken, costs, requirements), as gm-commands' `/item_max` has it. Gems go into eight gem tabs it adds, named for what is in them: `Red gems`, `Red gems 20/20` (level 20, 20% quality), and the same for green, blue and white. What is already there stays. The Map, Breach and Ultimatum tabs are left alone: LocalExile does not show items in them yet. |
-| `/state add_tab <type> [count] [name]` | Adds stash tabs of any kind to this league's stash: `normal`, `premium`, `quad`, `currency`, `map`, `fragment`, `essence`, `divination`, `unique`, `delve`, `blight`, `ultimatum`, `delirium`, `flask`, `gem`, `breach`; 1 to 50 at a time, named `name` (or the kind) with a number when there are several. `/state add_tab list` shows the kinds. Folders are made in the stash itself: a tab's settings, Folder, Create New Folder. |
-| `/state organise_stash confirm` | A clean stash in nine folders: Dump (3 quads), Armour, Weapons and Jewellery (a quad per item kind, named so QoL's Deposit All puts each kind there), Uniques (with the `Unique Copies` quad QoL fills), Currency & Crafting, Mapping, Gems, Flasks & Cards, and Projects (3 quads, 4 premium tabs). Every tab is named and coloured by its folder (folders have no colour of their own) and the special tabs get their affinity. Special tabs are kept with what is in them; the items of your normal, premium and quad tabs go into the Dump tabs. `fresh` (`/state organise_stash fresh confirm`) removes everything first, items too. `/state undo_stash` puts the old stash back. `organize_stash` works too. |
-| `/state remove_tab <name>` | Removes the tabs of that name, with what is in them. A Map or Unique tab's pages go with it; a folder's tabs move out of it. `/state undo_stash` puts them back. |
-| `/state remove_tab all confirm` | Removes every tab of this league's stash, with what is in them, and leaves one empty premium tab named `Stash`. `/state undo_stash` puts them back. |
-| `/state make_characters [campaign]` | Makes one level 100 character of each ascendancy on the account (21, so the account needs that many free places), named `<Ascendancy>_100`, with its class's start items, the passive points of the campaign's quests and all eight ascendancy points to spend. With `campaign` they stand at the end of the story instead: the quest flags of the game's own epilogue start state, every waypoint, in Karui Shores. |
+## Complete Command Reference (`/state`)
 
-A state is kept in the save database, beside the saves, so it lasts across restarts. A loaded stash puts back only its
-tabs and their items: the league's gold, its quest flags (the trials every character shares) and other mods' data stay as
-they are now. The stash's change shows at once. What was saved before saves had names loads as `default`.
+### Character & Stash Snapshots
 
-**Loading the character you play.** A character in game cannot be written over: its connection saves once more when it
-ends. Loading it therefore ends the connection, and the state goes in after that last save, at LocalExile's
-`CharacterAtRest` event, before you select the character again. When that last save fails, or the connection takes more
-than two minutes to end, the character is left as it is and the log says so: load it again.
+| Command | Description |
+| --- | --- |
+| `/state save_character [name]` | Save your current character (level, XP, passives, gear, inventory, quests, waypoints) as `[name]` (default: `default`) |
+| `/state load_character [name]` | Restore a saved character snapshot (returns to character select if currently playing it) |
+| `/state saveall_characters [name]` | Save every character on your account as one snapshot set |
+| `/state loadall_characters [name]` | Restore an entire saved set of characters |
+| `/state save_stash [name]` | Save every tab and item of this league's stash |
+| `/state load_stash [name]` | Restore a saved stash snapshot |
+| `/state list` | List all saved characters, character sets, and stash snapshots |
+| `/state delete character\|set\|stash <name>` | Delete a saved snapshot |
+
+### Character Progression & Utility
+
+| Command | Description |
+| --- | --- |
+| `/state level <1-100>` | Set your character's level immediately (grants or refunds passive points automatically) |
+| `/state pantheon` | Unlock every Major and Minor Pantheon god with all vessel upgrades |
+| `/state rename_character <new name>` | Rename your active character (3–23 letters, digits, `_` or `-`) |
+| `/state make_characters [campaign]` | Create 21 level-100 characters (one per Ascendancy) with quest passives & 8 ascendancy points (`campaign` puts them in Karui Shores with epilogue flags & all waypoints) |
+
+### Stash Building, Filling & Cleanup
+
+| Command | Description |
+| --- | --- |
+| `/state fill_stash [amount]` | Fill Currency, Fragment, Essence, Divination, Delve, Blight, and Delirium tabs with `[amount]` per slot, add all Flasks, all Uniques (normal + `Unique worst rolls` + `Unique best rolls`), and all Gems (base + `20/20` by colour) |
+| `/state add_tab <type> [count] [name]` | Add 1–50 stash tabs of any type (`normal`, `premium`, `quad`, `currency`, `map`, `fragment`, `essence`, `divination`, `unique`, `delve`, `blight`, `ultimatum`, `delirium`, `flask`, `gem`, `breach`) |
+| `/state add_tab list` | List all supported stash tab types |
+| `/state organise_stash confirm` | Build a clean 9-folder stash layout with colours, affinities, QoL Deposit-All category quads, and `Unique Copies` (alias: `organize_stash`; add `fresh` before `confirm` to wipe first) |
+| `/state remove_tab <name>` | Remove stash tab(s) matching `<name>` |
+| `/state remove_tab all confirm` | Remove all stash tabs and leave one empty premium tab named `Stash` |
+| `/state clear_stash confirm` | Empty every item out of this league's stash (keeps tabs and gold) |
+| `/state undo_stash` | Undo the last `load_stash`, `clear_stash`, `remove_tab`, or `organise_stash` |
+
+---
 
 ## Settings
 
-| Setting | Default | Does |
-|---|---|---|
-| `fillAmount` | 1000 | How many of each item `/state fill_stash` puts in a slot. |
-| `questPassivePoints` | 24 | The passive points `/state make_characters` gives for the campaign's quests (22 from quests, 2 for killing the bandits). |
-
-Works with LocalExile 0.6.0-beta and later (the player and stat-id core). It uses the `CharacterAtRest` event
-([#1172](https://github.com/LocalExile/LocalExile/pull/1172)) and stash tab removal
-([#1170](https://github.com/LocalExile/LocalExile/pull/1170)), both in LocalExile's main.
+| Setting | Default | Description |
+| --- | --- | --- |
+| `fillAmount` | `1000` | Default quantity placed in each slot by `/state fill_stash` |
+| `questPassivePoints` | `24` | Quest passive points granted by `/state make_characters` (22 quests + 2 bandits) |
