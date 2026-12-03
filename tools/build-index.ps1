@@ -8,7 +8,7 @@
   there, the mod has scripts or one project, and no built files are committed.
   Runs on Windows PowerShell 5.1 and PowerShell 7; the JSON is written by hand so both write the same bytes.
 #>
-param([switch]$Check)
+param([switch]$Check, [string]$Author = 'marshmellion')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $index = Join-Path $root 'mods.json'
@@ -48,6 +48,8 @@ foreach ($folder in $folders) {
     if (-not (Test-Path -LiteralPath (Join-Path $folder.FullName 'README.md'))) { $problems.Add("${where}: README.md is missing") }
     try { $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json }
     catch { $problems.Add("${where}/mod.json: $($_.Exception.Message)"); continue }
+    $modAuthor = Text $manifest 'author' ''
+    if ($Author -and ($modAuthor -ine $Author)) { continue }
     if ((Text $manifest 'id' $id) -cne $id) { $problems.Add("${where}/mod.json: id is not the folder's name") }
     $version = Text $manifest 'version' ''
     if ($version -notmatch '^\d+\.\d+\.\d+$') { $problems.Add("${where}/mod.json: version is not <major>.<minor>.<patch>") }
@@ -109,8 +111,8 @@ if ($Check) {
         Write-Host 'error: mods.json is out of date: run tools/build-index.ps1 and commit mods.json'
         exit 1
     }
-    Write-Host "mods.json is current ($($folders.Count) mods)"
+    Write-Host "mods.json is current ($($entries.Count) mods)"
     exit 0
 }
 [IO.File]::WriteAllText($index, $json, (New-Object System.Text.UTF8Encoding $false))
-Write-Host "wrote mods.json ($($folders.Count) mods)"
+Write-Host "wrote mods.json ($($entries.Count) mods)"
