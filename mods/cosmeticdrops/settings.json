@@ -324,7 +324,7 @@
           "type": "bool",
           "default": false,
           "label": "Mystery boxes drop too",
-          "description": "Opening one goes through the offline shop: turn on \"Keep the offline shop's grants\" as well."
+          "description": "Only real openable Mystery Boxes drop (1 box per drop, stacking up to 127). Opening one consumes the box and unlocks a random cosmetic in your Cosmetic Drops save (on stock LocalExile without the EX-citing Build hook, also enable \"Keep the offline shop's grants\")."
         },
         "upgradeScrolls": {
           "type": "bool",
