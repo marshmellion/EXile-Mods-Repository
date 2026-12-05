@@ -22,6 +22,7 @@ A massive endgame loot, unique, and crafting expansion designed to make ground d
 
 | Command | Description |
 | --- | --- |
+| `/exciting resetsettings` | Reset all Exciting Items settings to the current recommended defaults and reload immediately (aliases: `/exciting defaults`, `/exciting reset`) |
 | `/exciting chisel [tag]` | Choose the modifier tag for **Scribe's Chisel** (e.g. `/exciting chisel fire`) |
 | `/exciting heresy [keystone]` | Choose which allocated Atlas Keystone **Cartographer's Compass of Heresy** inverts |
 | `/exciting ink [n]` | Choose which tattooed passive **Ink of the Ancestors** restores |
@@ -62,4 +63,4 @@ A massive endgame loot, unique, and crafting expansion designed to make ground d
 
 ## Settings
 
-Every drop chance, orb rate, jackpot tier, legacy pool, divination card multiplier, and feature toggle is configurable in Waypoint's Mods panel (`data/mods/excitingitems.json`).
+Every drop chance, orb rate, jackpot tier, legacy pool, divination card multiplier, and feature toggle is configurable in Waypoint's Mods panel (`data/mods/excitingitems.json`). Run `/exciting resetsettings` in-game at any time to reset your settings to the current recommended defaults immediately.
