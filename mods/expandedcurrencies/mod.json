@@ -3,7 +3,7 @@
   "name": "Expanded Currencies",
   "description": "Dynamic, mod-extensible virtual currency stash for Ducats, Scouting Reports, Runes, Omens, Tattoos, Recombinators, Reflecting Mists, and custom mod orbs. Includes LECE native stash panel and /ec chat fallback.",
   "author": "marshmellion",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "compatibleClientVersions": [
     "0.7.1-beta",
     "0.7.2-beta"
