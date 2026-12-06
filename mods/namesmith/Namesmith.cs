@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Text;
 using System.Text.Json.Nodes;
 using GameServer.Core.Protocol.Instance;
@@ -6,7 +5,7 @@ using GameServer.Core.Protocol.Instance;
 /// <summary>Namesmith: names. /rename gives the item on your cursor a name of your own; rare items that drop and rare
 /// monsters get generated names from names.json (patterns over word lists, far more than the game's two-word names).
 /// Item names use the game's own custom-name field (kept with the item, shown where its rare name was). Monster names
-/// need the hand-over GameEvents.MonsterName (the EX-citing Build has it); without it the rest still works.</summary>
+/// subscribe directly to <see cref="GameEvents.MonsterName"/>.</summary>
 public sealed class NamesmithMod : IMod
 {
     sealed record RenameChoices(bool Enabled = true, int MaxLength = 40, string[]? Rarities = null, bool Markup = false);
@@ -45,15 +44,8 @@ public sealed class NamesmithMod : IMod
         GameEvents.Command(id, "namesmith", "/namesmith [item|monster] [count] (shows names it would make)", Samples);
         GameEvents.GroundItemPreparing.Add(id, NameItem);
         GameEvents.CurrencyCrafted.Add(id, OnCurrencyCrafted);
-        // Monster names: the hand-over is found by name, so a server without it still loads the mod.
-        if (typeof(GameEvents).GetField("MonsterName", BindingFlags.Public | BindingFlags.Static)?.GetValue(null) is { } monsterName
-            && monsterName.GetType().GetMethod("Add") is { } add)
-        {
-            var method = GetType().GetMethod(nameof(NameMonster), BindingFlags.Instance | BindingFlags.NonPublic)!;
-            add.Invoke(monsterName, [id, Delegate.CreateDelegate(add.GetParameters()[1].ParameterType, this, method)]);
-            mod.Log("monster names on (GameEvents.MonsterName)");
-        }
-        else mod.Log("monster names off: this server has no GameEvents.MonsterName (the EX-citing Build has it); items and /rename work");
+        GameEvents.MonsterName.Add(id, NameMonster);
+        mod.Log("monster names on (GameEvents.MonsterName)");
     }
 
     // ---- names.json ----

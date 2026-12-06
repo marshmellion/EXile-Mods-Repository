@@ -8,9 +8,10 @@ using GameServer.Core.Protocol.Instance;
 /// They drop. Target farming: each cosmetic has a source that fits it (cosmetics.json: a boss, league content, a map
 /// tileset, strongboxes) and drops there as a Sealed Cosmetic; a right click unlocks it. The box: a Cosmetic Cache drops
 /// from monsters, bosses and strongboxes and unlocks a random one. Hybrid (the default) does both.
-/// Free things stay owned (the masters' decorations, dances, the default and campaign hideouts); the invisible effects come
-/// with 100 copies, pets and weapon effects with 2. Worn cosmetics the account does not own are only hidden: the saves keep
-/// them, so turning the mod off brings them back. Needs the modding API's GameEvents.OwnedCosmetics and OwnedHideouts.
+/// Free things stay owned (the masters' decorations, dances, the default and campaign hideouts); stackable hideout
+/// decorations and invisible effects come with 100 copies by default, and all other cosmetics default to 2 copies
+/// (configurable in settings). Worn cosmetics the account does not own are only hidden: the saves keep them, so
+/// turning the mod off brings them back. Needs the modding API's GameEvents.OwnedCosmetics and OwnedHideouts.
 /// </summary>
 public sealed class CosmeticDropsMod : IMod
 {
@@ -23,7 +24,7 @@ public sealed class CosmeticDropsMod : IMod
         bool Hideouts = true, bool PriceWeights = true, double PriceStrength = 1.0);
     sealed record OwnershipChoices(bool BoughtHideouts = true, bool FoundHideouts = true, bool Decorations = true, bool MysteryBoxes = false,
         bool UpgradeScrolls = false, bool ShopConsumables = false, bool Fireworks = true, double ConsumableWeight = 0.10, double PortraitWeight = 0.15,
-        bool ExpiredPets = false, bool KeepShopGrants = false, int Copies = 100, int PetCopies = 100, int WeaponEffectCopies = 100, int InvisibleCopies = 100, int NonStackableCopies = 1, string[]? AlwaysOwned = null,
+        bool ExpiredPets = false, bool KeepShopGrants = false, int Copies = 2, int PetCopies = 2, int WeaponEffectCopies = 2, int InvisibleCopies = 100, int NonStackableCopies = 1, string[]? AlwaysOwned = null,
         string[]? AlwaysOwnedKinds = null, int DecorationsMin = 100, int DecorationsMax = 100);
     sealed record NoticeChoices(bool Chat = true, bool Overlay = true, bool Sound = true, bool InGame = true, bool AnnounceDrops = true,
         bool Banner = true, bool RewardToast = true);

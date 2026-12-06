@@ -72,6 +72,12 @@ internal sealed class QolNativeBridge
 
     public void RemovePlayer(Player player) => _clients.Remove(player);
 
+    public void Clear()
+    {
+        _clients.Clear();
+        _sessions.Clear();
+    }
+
     public async Task<bool> TryHandleRulesetAsync(
         IClientChannel channel,
         ReadOnlyMemory<byte> payload,

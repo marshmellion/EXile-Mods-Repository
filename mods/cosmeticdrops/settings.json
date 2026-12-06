@@ -373,7 +373,7 @@
         },
         "copies": {
           "type": "integer",
-          "default": 100,
+          "default": 2,
           "min": 1,
           "max": 127,
           "label": "Copies of each unlocked cosmetic",
@@ -381,14 +381,14 @@
         },
         "petCopies": {
           "type": "integer",
-          "default": 100,
+          "default": 2,
           "min": 1,
           "max": 127,
           "label": "Copies of each pet"
         },
         "weaponEffectCopies": {
           "type": "integer",
-          "default": 100,
+          "default": 2,
           "min": 1,
           "max": 127,
           "label": "Copies of each weapon effect",

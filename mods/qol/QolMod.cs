@@ -104,7 +104,6 @@ public sealed partial class QolMod : IMod, IDisposable
         _log = mod.Log;
         LoadPrices();
         GameEvents.AreaTick.Add(id, GameEvents.Always(Tick));
-        HookChartLocker(id);
         HookStashOpen(id);
         HookAutoGold(id);
         HookPriceWatch(id);
@@ -140,6 +139,7 @@ public sealed partial class QolMod : IMod, IDisposable
         try { WriteStackPack(mod.Folder); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { mod.Log($"content/stacks.json not written: {e.Message}"); }
         LoadRequirements(mod);
+        mod.Lifetime.Own(new Cleanup(CleanupOnUnload));
         Client.OnRuleset(id, QolNativeBridge.HostRulesetId, (channel, payload) =>
             _bridge.TryHandleRulesetAsync(channel, payload, Ask, (player, st, ch) =>
                 _bridge.SendStateIfChangedAsync(st, ch, BuildStateJson(player, st.Prefs?.WantGems ?? false, st.Prefs?.WantCrafts ?? false))));
@@ -153,10 +153,15 @@ public sealed partial class QolMod : IMod, IDisposable
 
     sealed class Cleanup(Action clean) : IDisposable { public void Dispose() => clean(); }
 
-    public void Dispose()
+    void CleanupOnUnload()
     {
         DisposeRequirements();
+        _bridge.Clear();
+        _states.Clear();
+        _watches.Clear();
     }
+
+    public void Dispose() => CleanupOnUnload();
 
     void Ask(Player player, string what) => StateOf(player).Asked.Enqueue(what);
 
