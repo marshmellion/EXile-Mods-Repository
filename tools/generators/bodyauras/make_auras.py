@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """Builds Body Auras' content pack from the game's weapon effects and character effects.
 
 make_auras.py --client <LocalExile folder>

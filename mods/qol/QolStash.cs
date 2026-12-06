@@ -5,24 +5,11 @@ public sealed partial class QolMod
 {
     const byte Main = PlayerInventories.MainInventory;
 
-    // ---- what the stash rules know, read through reflection (the private copy may lag main's names) ----
+    // ---- what the stash rules know ----
 
-    static readonly FieldInfo? StashRulesField =
-        typeof(AccountStash).GetField("_rules", BindingFlags.NonPublic | BindingFlags.Instance);
-    static readonly MethodInfo? RulesMapTierMethod =
-        StashRulesField?.FieldType.GetMethod("MapTier");
-    static readonly FieldInfo? RulesAffinitiesField =
-        StashRulesField?.FieldType.GetField("_affinities", BindingFlags.NonPublic | BindingFlags.Instance);
+    static int? MapTier(AccountStash stash, uint hash) => stash.Rules.MapTier(hash);
 
-    static object? Rules(AccountStash stash) => StashRulesField?.GetValue(stash);
-
-    static int? MapTier(AccountStash stash, uint hash) =>
-        RulesMapTierMethod is not null && Rules(stash) is { } rules ? (int?)RulesMapTierMethod.Invoke(rules, [hash]) : null;
-
-    static IReadOnlyCollection<int> AffinitiesOf(AccountStash stash, uint hash) =>
-        RulesAffinitiesField is not null && Rules(stash) is { } rules
-        && RulesAffinitiesField.GetValue(rules) is Dictionary<uint, HashSet<int>> all
-        && all.TryGetValue(hash, out var set) ? set : [];
+    static IReadOnlyCollection<int> AffinitiesOf(AccountStash stash, uint hash) => stash.Rules.AffinitiesOf(hash);
 
     static bool IsGridType(byte type) => type is 0 or 1 or 2 or 7 or 10;
 
@@ -564,21 +551,7 @@ public sealed partial class QolMod
             : $"made {string.Join(", ", counts.Select(c => $"{c.Value} tier {c.Key}"))}" + (problem is null ? "" : $"; stopped: {problem}"));
     }
 
-    // ---- Default stash tab on open (leftmost tab including folders, or Currency tab while holding Shift) ----
-
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    static extern short GetAsyncKeyState(int vKey);
-
-    static bool IsShiftHeld(InstanceTransfer.UseSkillOnObject use)
-    {
-        if ((use.Flags & 0x0001) != 0) return true;
-        if (OperatingSystem.IsWindows())
-        {
-            try { return (GetAsyncKeyState(0x10) & 0x8000) != 0; }
-            catch { }
-        }
-        return false;
-    }
+    // ---- Default stash tab on open (leftmost tab including folders, or Currency tab while holding Shift via LECE/packet flag) ----
 
     void HookStashOpen(string id)
     {
@@ -594,7 +567,7 @@ public sealed partial class QolMod
         if (!so.DefaultLeftmost && !so.ShiftOpensCurrency)
             return false;
 
-        bool shiftHeld = so.ShiftOpensCurrency && IsShiftHeld(use);
+        bool shiftHeld = so.ShiftOpensCurrency && ((use.Flags & 0x0001) != 0 || _bridge.IsShiftHeld(player));
         var stash = Game.PersonalStashOf(player);
         var allTabs = stash.Records(null);
         int? target = shiftHeld

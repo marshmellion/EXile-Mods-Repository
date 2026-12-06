@@ -1,25 +1,6 @@
 {
   "version": 1,
   "settings": {
-    "port": {
-      "type": "integer",
-      "default": 6170,
-      "min": 1024,
-      "max": 65535,
-      "label": "Overlay port",
-      "description": "The overlay talks to the mod on this port, on this computer only (127.0.0.1)."
-    },
-    "startOverlay": {
-      "type": "bool",
-      "default": true,
-      "label": "Start the overlay with the server"
-    },
-    "overlayWithInGameUi": {
-      "type": "bool",
-      "default": false,
-      "label": "Overlay as well as the in-game panels",
-      "description": "While the in-game QoL panels (NativeMods) are running, the overlay window hides itself, and it comes back when they stop. On: the overlay stays shown alongside them."
-    },
     "deposit": {
       "type": "group",
       "label": "Deposit all",
