@@ -168,7 +168,7 @@ public sealed class NamesmithMod : IMod
         if (_items is null || Program.Items.ByHash(item.TypeHash) is not { } type) return null;
         string cls = type.Class.Replace(" ", "").ToLowerInvariant();
         foreach (var (kind, words) in _items.Classes)
-            if (words.Any(word => cls.Contains(word, StringComparison.Ordinal)))
+            if (words.Any(word => cls.Contains(word, StringComparison.OrdinalIgnoreCase)))
                 // "bow" is in no other class name, but "ring" is in nothing else either; "body" before "armour" words.
                 return kind;
         return null;
@@ -184,7 +184,7 @@ public sealed class NamesmithMod : IMod
         if (!replace && item.CustomName is { Length: > 0 }) return item;
         if (I.Chance < 100 && rng.NextDouble() * 100 >= I.Chance)
             return replace && item.CustomName is not null ? item with { CustomName = null } : item;
-        if (KindOf(item) is not { } kind || I.Kinds is { Length: > 0 } kinds && !kinds.Contains(kind, StringComparer.OrdinalIgnoreCase))
+        if (KindOf(item) is not { } kind || I.Kinds is { } kinds && !kinds.Contains(kind, StringComparer.OrdinalIgnoreCase))
             return replace && item.CustomName is not null ? item with { CustomName = null } : item;
         string name = Make(_items, rng, kind);
         if (name.Length == 0) return replace && item.CustomName is not null ? item with { CustomName = null } : item;
@@ -215,7 +215,7 @@ public sealed class NamesmithMod : IMod
         if (!rarities.Contains(rarity.ToString(), StringComparer.OrdinalIgnoreCase)) return null;
         if (M.Chance < 100 && Random.Shared.NextDouble() * 100 >= M.Chance) return null;
         string id = variety.ToLowerInvariant();
-        var theme = _monsters.Themes.FirstOrDefault(t => t.Match.Any(m => id.Contains(m, StringComparison.Ordinal)));
+        var theme = _monsters.Themes.FirstOrDefault(t => t.Match.Any(m => id.Contains(m, StringComparison.OrdinalIgnoreCase)));
         string made = Make(_monsters, Random.Shared, null, theme?.Epithet);
         return made.Length == 0 ? null : made;
     }
@@ -245,7 +245,9 @@ public sealed class NamesmithMod : IMod
         string? refused = null, given = null;
         var done = await world.CraftInSlot(CursorRow, item =>
         {
-            var rarities = r.Rarities ?? ["normal", "magic", "rare", "unique"];
+            if (!item.Components.Contains("Mods"))
+            { refused = "items without a Mods component (currency, gems, divination cards, quest items) cannot hold a custom name"; return null; }
+            var rarities = r.Rarities ?? ["normal", "magic", "rare"];
             if (!rarities.Contains(item.Rarity.ToString(), StringComparer.OrdinalIgnoreCase))
             { refused = $"{item.Rarity.ToString().ToLowerInvariant()} items cannot be renamed here (setting rename.rarities)"; return null; }
             if (clear)

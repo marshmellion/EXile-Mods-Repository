@@ -1,6 +1,6 @@
 # Namesmith
 
-> **Compatibility:** LocalExile `0.7.1-beta`+ (item names & `/rename` work standalone; rare monster names require the EX-citing Build)  
+> **Compatibility:** LocalExile `0.7.2-beta`+ (both rare item names, `/rename`, and rare monster names work natively via `GameEvents.MonsterName`)  
 > **Works with:** Any loot filter (generated/custom names never break filter rules)
 
 Replaces repetitive two-word rare item and rare monster names with millions of thematic fantasy names — and lets you **rename any item on your cursor**.
@@ -26,6 +26,8 @@ Replaces repetitive two-word rare item and rare monster names with millions of t
 | `/namesmith item [count]` | Preview `count` generated rare item names in chat |
 | `/namesmith monster [count]` | Preview `count` generated rare monster names in chat |
 
+> **Note on `/rename`:** Currency, gems, divination cards, and quest items without a `Mods` component cannot hold a custom name. Unique items are excluded from the default `rename.rarities` setting because core LocalExile uses `Item.CustomName` on certain uniques/relics for mercenary and anoint checks; enable `"unique"` in settings if you explicitly want to rename uniques.
+
 ---
 
 ## Settings
@@ -33,7 +35,7 @@ Replaces repetitive two-word rare item and rare monster names with millions of t
 | Setting | Default | Description |
 | --- | --- | --- |
 | `rename.enabled` / `maxLength` | `true` / `40` | Toggle `/rename` and max character length |
-| `rename.rarities` / `markup` | all 4 / `false` | Which rarities can be renamed; allow game text markup |
+| `rename.rarities` / `markup` | `normal`, `magic`, `rare` / `false` | Which rarities can be renamed (`unique` opt-in); allow game text markup |
 | `items.enabled` / `chance` / `kinds` | `true` / `100%` / all | Automatic naming on rare item drops |
 | `monsters.enabled` / `chance` / `rarities` | `true` / `100%` / rare | Automatic naming on monster spawns |
 | `monsters.friendly` / `named` | `false` / `false` | Also rename minions or already-named unique monsters |
