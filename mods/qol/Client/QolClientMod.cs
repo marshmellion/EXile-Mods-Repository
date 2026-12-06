@@ -252,16 +252,22 @@ public sealed class QolClientMod : IClientMod
         // until the next area transition so we never cascade into a client crash.
         if (_buttonsFailed) return;
 
-        if (panel is null || panel.NativeHandle == 0)
+        if (!visible)
         {
-            if (!visible && b.Window is { IsOpen: true } w && w.Visible)
+            if (b.Window is { IsOpen: true } w && w.Visible)
                 try { w.Visible = false; } catch (Exception) { }
             return;
         }
 
-        // If the owning panel was rebuilt (e.g. after an area transition), drop the stale wrapper and re-attach cleanly.
+        if (panel is null || panel.NativeHandle == 0)
+            return;
+
+        // If the owning panel was rebuilt (or switched to a different window matching the same GamePanel enum, such as
+        // StashPanel vs AsyncTradeStashWindow), hide and close the stale window before dropping it.
         if (b.Window is { IsOpen: true } && b.ParentHandle != panel.NativeHandle)
         {
+            try { b.Window.Visible = false; } catch (Exception) { }
+            try { b.Window.Close(); } catch (Exception) { }
             b.Window = null;
             b.Face = null;
             b.ParentHandle = 0;
@@ -615,23 +621,18 @@ public sealed class QolClientMod : IClientMod
         StashTabInfo? activeTab = null;
         try { activeTab = ctx.Game.Screens.ActiveStashTab; } catch (Exception) { }
         _activeTabIndex = activeTab?.Index;
-        bool stash = show && (activeTab is not null || st.TabType.Length > 0);
-        bool gridTab = activeTab is not null
-            ? activeTab.Type is StashTabType.Normal or StashTabType.Premium or StashTabType.Quad
-            : st.TabType is "NormalStash" or "PremiumStash" or "QuadStash";
-        bool mapTab = activeTab is not null
-            ? activeTab.Type == StashTabType.Map
-            : st.TabType == "MapStash";
-        bool idTabEligible = gridTab || mapTab || (activeTab is not null
-            ? activeTab.Type is StashTabType.Flask or StashTabType.Unique
-            : st.TabType is "FlaskStash" or "UniqueStash");
-        bool inventory = show && (stash || ctx.Game.Screens.IsPanelOpen(GamePanel.Inventory) || _s.Buttons.InventorySortAlways);
+        bool vendorOrTradeOpen = false;
+        try { vendorOrTradeOpen = ctx.Game.Screens.IsPanelOpen(GamePanel.Vendor) || ctx.Game.Screens.IsPanelOpen(GamePanel.PlayerTrade); }
+        catch (Exception) { }
+        bool clientStashOpen = false;
+        try { clientStashOpen = activeTab is not null || ctx.Game.Screens.IsPanelOpen(GamePanel.Stash); }
+        catch (Exception) { }
+        bool stash = show && !vendorOrTradeOpen && clientStashOpen && st.TabType.Length > 0;
 
-        // Fetch Stash / Inventory panels ONCE per Apply (instead of per-button).
+        // Fetch Stash / Inventory panels ONLY when that panel should actually be shown.
         IUiControl? stashPanel = null;
         UiRect stashRect = default;
-        if (stash || _deposit?.Window is { IsOpen: true } || _sortTab?.Window is { IsOpen: true }
-            || _idTab?.Window is { IsOpen: true } || _vendor?.Window is { IsOpen: true } || _maps?.Window is { IsOpen: true })
+        if (stash)
         {
             try
             {
@@ -639,10 +640,28 @@ public sealed class QolClientMod : IClientMod
                 if (stashPanel is not null && stashPanel.NativeHandle != 0) stashRect = stashPanel.Rect;
             }
             catch (Exception) { }
+            if (stashPanel is null || stashPanel.NativeHandle == 0 || !stashPanel.Visible || stashRect.Width <= 100f || stashRect.Height <= 100f)
+            {
+                stash = false;
+                stashPanel = null;
+            }
         }
+        bool gridTab = stash && (activeTab is not null
+            ? activeTab.Type is StashTabType.Normal or StashTabType.Premium or StashTabType.Quad
+            : st.TabType is "NormalStash" or "PremiumStash" or "QuadStash");
+        bool mapTab = stash && (activeTab is not null
+            ? activeTab.Type == StashTabType.Map
+            : st.TabType == "MapStash");
+        bool idTabEligible = stash && (gridTab || mapTab || (activeTab is not null
+            ? activeTab.Type is StashTabType.Flask or StashTabType.Unique
+            : st.TabType is "FlaskStash" or "UniqueStash"));
+        bool inventory = false;
+        try { inventory = show && (stash || ctx.Game.Screens.IsPanelOpen(GamePanel.Inventory) || _s.Buttons.InventorySortAlways); }
+        catch (Exception) { inventory = show && (stash || _s.Buttons.InventorySortAlways); }
+
         IUiControl? invPanel = null;
         UiRect invRect = default;
-        if (inventory || _invSort?.Window is { IsOpen: true } || _invIdentify?.Window is { IsOpen: true })
+        if (inventory)
         {
             try
             {
@@ -650,6 +669,11 @@ public sealed class QolClientMod : IClientMod
                 if (invPanel is not null && invPanel.NativeHandle != 0) invRect = invPanel.Rect;
             }
             catch (Exception) { }
+            if (invPanel is null || invPanel.NativeHandle == 0 || !invPanel.Visible || invRect.Width <= 100f || invRect.Height <= 100f)
+            {
+                inventory = false;
+                invPanel = null;
+            }
         }
 
         Show(_loot, show, sw, hud, stashPanel, stashRect, invPanel, invRect);

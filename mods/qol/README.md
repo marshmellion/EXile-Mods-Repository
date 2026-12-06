@@ -1,7 +1,7 @@
 # Quality of Life (private)
 
 > **Compatibility:** LocalExile `0.6.0-beta` through `0.7.1-beta`+ (on the EX-citing Build, 65,000 stacks, price popups, and currency tab additions also activate)  
-> **In-Game UI:** Includes an optional **LECE client plugin** (`qol.Client.dll` -> `Client\Mods\qol`) for native in-game buttons & panels, plus an automatic fallback overlay (windowed / borderless windowed mode) and full `/qol` chat commands  
+> **In-Game UI:** Includes an optional **LECE client plugin** (`qol.Client.dll` -> `Client\Mods\qol`) for native in-game buttons & panels, plus full `/qol` chat commands  
 > **Works with:** Exciting Items, Expanded Currencies, and Live Economy (Faustus prices)
 
 The all-in-one Quality of Life suite for mapping, looting, inventory/stash management, price checking, and stacking.
@@ -18,7 +18,7 @@ The all-in-one Quality of Life suite for mapping, looting, inventory/stash manag
 | Identify all unidentified items in your inventory | — | **Identify** *(above Sort)* | `/qol id` |
 | Smart Deposit All into stash *(stash open)* | `F7` | **Deposit All** | `/qol deposit` |
 | Toggle currency pickup price popups | `F8` | **Prices** | `/qol prices [on\|off]` |
-| Hide / show fallback overlay | `F9` | — | — |
+| Hide / show QoL in-game buttons | `F9` | — | — |
 | Sort the currently open stash tab | — | **Sort Tab** | `/qol sorttab` |
 | Identify all unidentified items in the open stash tab | — | **ID stash** | `/qol idtab` |
 | Vendor every item in the open stash tab *(press twice)* | — | **Vendor Tab** | `/qol vendor` |
@@ -49,4 +49,3 @@ The all-in-one Quality of Life suite for mapping, looting, inventory/stash manag
 
 - Mod settings live in Waypoint's Mods panel (`data/mods/qol.json`).
 - Native LECE button positions & keybinds live in `Client\Mods\qol\settings.json`.
-- Fallback overlay keybinds live in `overlay/qol-overlay-keys.json`.

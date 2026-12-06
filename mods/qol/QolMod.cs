@@ -14,8 +14,7 @@ using GameServer.Core.Protocol.Instance;
 public sealed partial class QolMod : IMod, IDisposable
 {
     sealed record PriceChoices(bool Enabled = true, double MinimumChaos = 1, bool Standard = false, bool Overlay = true, double OverlayMinimum = 0.01,
-        bool Remember = true, bool OverlayWithPopups = false, string PopupIcon = "orbs", string Style = "float", double FloatSeconds = 3, double FloatHold = 1, string Place = "feet", int Scatter = 40, int FeetX = 0, int FeetY = 0, int FloatRise = 120, int FloatSize = 14);
-    sealed record ButtonChoices(string Place = "below", int X = -1, int Y = 852);
+        bool Remember = true, bool OverlayWithPopups = false, string PopupIcon = "orbs");
     sealed record LootChoices(int MaxItems = 250, bool Gold = true, bool AutoCollectGold = false,
         bool AutoRemoveHidden = false, bool AutoRemoveKeepUniques = true, bool AutoRemoveKeepGems = true,
         bool AutoStashCurrency = false, bool AutoStashFilterOnly = false, double AutoLootIntervalSeconds = 1.5,
@@ -26,7 +25,7 @@ public sealed partial class QolMod : IMod, IDisposable
     sealed record Choices(DepositChoices Deposit, LootChoices Loot, PriceChoices Prices, MapChoices Maps,
         int StackSize = 65000, bool UniqueCopies = true, bool VendorConfirm = true,
         RequirementChoices? Requirements = null, bool HarvestPanel = true, bool Toasts = true, bool ToastSounds = true,
-        int ToastSeconds = 7, ButtonChoices? StashButtons = null, bool FreePortalKey = true,
+        int ToastSeconds = 7, bool FreePortalKey = true,
         StashOpenChoices? StashOpen = null);
 
     Choices _choices = new(new(["Portal Scroll", "Scroll of Wisdom"]), new(), new(), new(["normal", "magic", "rare"]));
@@ -53,7 +52,7 @@ public sealed partial class QolMod : IMod, IDisposable
         public DateTime LastPortalAt;
         public bool Busy;
         public DateTime NextWatch;
-        // The overlay's price lines: what was picked up and its worth, newest last.
+        // Recent price lines for the LECE HUD panel: what was picked up and its worth, newest last.
         public readonly List<(int Id, DateTime At, string Text)> Pickups = [];
         public int PickupId;
         // Pop-ups other mods ask for (localexile.qol.toast): the newest one shows, with its sound.
@@ -322,7 +321,7 @@ public sealed partial class QolMod : IMod, IDisposable
                     $"auto-stash currency {(AutoStashCurrencyOn(player) ? "on" : "off")}, lece {(_bridge.TryGetState(player, out _) ? "connected" : "off")}");
                 break;
             case var hc when hc.StartsWith("hc:", StringComparison.Ordinal):
-                // A Harvest craft from the overlay's Harvest panel, run by the harvestcrafts mod as /hc would.
+                // A Harvest craft from the LECE Harvest panel, run by the harvestcrafts mod as /hc would.
                 if (AppDomain.CurrentDomain.GetData("localexile.harvest.run") is Func<Player, string[], Task> craft)
                     await craft(player, hc[3..].Split(' ', StringSplitOptions.RemoveEmptyEntries));
                 else Tell(player, "the harvestcrafts mod is not loaded");
@@ -335,11 +334,11 @@ public sealed partial class QolMod : IMod, IDisposable
     {
         var state = StateOf(player);
         string tabType = "";
-        if (player.StashOpen)
+        if (player.StashOpen && !player.TradeStashOpen && !player.GuildStashOpen && player.Shop is null && player.Sale is null)
         {
             try
             {
-                var stash = Game.StashOf(player);
+                var stash = Game.PersonalStashOf(player);
                 tabType = stash.TypeOf(stash.LastTab);
             }
             catch (Exception e) when (e is InvalidOperationException or ArgumentException) { }
