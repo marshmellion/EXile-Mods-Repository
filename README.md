@@ -15,17 +15,17 @@ description starts with what it needs and what it works with.
 
 | Mod | Needs | What it does |
 |---|---|---|
-| [excitingitems](mods/excitingitems/) | the EX-citing Build | rare surprises on drops: unique modifiers as implicits, legacy uniques and currency, new orbs |
-| [cosmeticdrops](mods/cosmeticdrops/) | the EX-citing Build | cosmetics drop instead of all being owned; Cosmetic Caches |
+| [excitingitems](mods/excitingitems/) | the EX-citing Build (`0.7.1-beta`+) | rare surprises on drops: unique modifiers as implicits, legacy uniques and currency, 20+ new orbs, and `/exciting` |
+| [cosmeticdrops](mods/cosmeticdrops/) | the EX-citing Build (`0.7.1-beta`+) | Sealed Cosmetics, Cosmetic Caches, configurable copy counts, and `/cosmetics` tracking |
 | [bodyauras](mods/bodyauras/) | the EX-citing Build, Python | every weapon effect as a Body Aura, and auras on minions, pets, totems, traps and mines |
-| [qol](mods/qol/) | nothing extra | deposit all, vendor a tab, sorting, loot, prices; more with the EX-citing Build |
-| [harvestcrafts](mods/harvestcrafts/) | nothing extra | the Harvest crafts the game removed, as chat commands |
-| [minionunnerf](mods/minionunnerf/) | nothing extra | spectres and minions as before their nerfs; any corpse can be a spectre |
-| [statecontrol](mods/statecontrol/) | LocalExile 0.6.1-beta | save and load characters and the stash, stash tab tools, level 100 characters, set your level, complete the Pantheon, rename your character |
-| [namesmith](mods/namesmith/) | nothing extra (monster names: the EX-citing Build) | `/rename` an item, and far more varied generated names for rare items and rare monsters |
-| [lootrework](mods/lootrework/) | nothing extra | fused 3.29 parity loot rework: real PoE drop shares, 4-bucket IIQ/IIR, T0-T5 unique weights, Rogue Exile full-gear drops, Map Drop Equity |
-| [atlasexpansion](mods/atlasexpansion/) | LocalExile 0.7.1-beta (LECE for UI) | expandable radial Atlas Passive Tree window with full Crucible branch and public branch API |
-| [expandedcurrencies](mods/expandedcurrencies/) | LocalExile 0.7.1-beta (LECE for UI) | native currency tab expansion with extra league currencies, search bar, and Deposit All support |
+| [qol](mods/qol/) | nothing extra (more with EX-citing Build) | Stash Open defaults, Deposit All, Vendor Tab, Sorting, Identify All, Loot/Auto-Gold/Auto-Hide/Auto-Stash, Free Portal, `/qol recipes`, Price Popups, Item Restrictions, and EX-citing extras (65k stacks, Harvest/Gems panels, `/qol open`) |
+| [harvestcrafts](mods/harvestcrafts/) | nothing extra | the Harvest crafts the game removed, as `/hc` chat commands |
+| [minionunnerf](mods/minionunnerf/) | nothing extra | spectres and minions as before their nerfs; raise any corpse with `/spectre` |
+| [statecontrol](mods/statecontrol/) | LocalExile 0.7.0-beta+ | save/load characters and stash, stash tab tools, level 100 characters, set level, Pantheon, rename characters via `/scon` |
+| [namesmith](mods/namesmith/) | LocalExile 0.7.2-beta+ | `/rename` items and thematic generated names for rare items and rare monsters (`/namesmith`) |
+| [lootrework](mods/lootrework/) | nothing extra | fused 3.29 parity loot rework: real PoE drop shares, 4-bucket IIQ/IIR, T0-T5 unique weights, Rogue Exile full-gear drops, Map Drop Equity, and `/loot` |
+| [atlasexpansion](mods/atlasexpansion/) | LocalExile 0.7.1-beta+ (LECE for UI) | expandable radial Atlas Passive Tree window with full Crucible branch, Exciting Crucible Keystone, public branch API, and `/atlasexp` |
+| [expandedcurrencies](mods/expandedcurrencies/) | LocalExile 0.7.1-beta+ (LECE for UI) | native currency tab expansion with extra league currencies, search bar, Deposit All support, and `/ec` chat fallback |
 
 **The EX-citing Build** is LocalExile with what these mods need that is not in LocalExile yet:
 https://github.com/marshmellion/LocalExile/tree/exciting/Exciting (its README walks you through the install; the easiest

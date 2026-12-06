@@ -46,6 +46,7 @@ Any server mod can register custom currencies (regardless of load order) via `Ap
 - `"localexile.expandedcurrencies.register"`: `Action<string, string, string?, string?, string?, int>` (`modId, metadataId, displayName, category, description, sortOrder`)
 - `"localexile.expandedcurrencies.unregister"`: `Action<string>` (`modId`)
 - `"localexile.expandedcurrencies.tryDeposit"`: `Func<Player, InventoryItem, Task<bool>>` (soft hook for stash Deposit All mods)
+- `"localexile.expandedcurrencies.tryDepositItem"`: `Func<Player, Item, Task<bool>>` (direct ground-item deposit hook used by QoL auto-stash)
 
 ## Compatibility
 
