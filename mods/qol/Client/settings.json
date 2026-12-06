@@ -103,9 +103,6 @@
   "popups": true,
   "popupSeconds": 7,
   "popupSounds": true,
-  "priceLines": true,
-  "priceLinesY": 520,
-  "priceLineRows": 6,
   "harvestPanel": true,
   "harvestRowsPerPage": 12,
   "gemRowsPerPage": 20

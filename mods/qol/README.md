@@ -40,7 +40,7 @@ The all-in-one Quality of Life suite for mapping, looting, inventory/stash manag
 - **Filter-Aware Loot Vacuum:** Reads your active PoE loot filter from `Documents\My Games\Path of Exile` and only pulls items your filter shows (plus gold).
 - **Auto-Collect Gold, Auto-Remove Hidden Loot, & Auto-Stash Currency (all off by default):** Optional hands-free gold collection (`loot.autoCollectGold`), automatic removal of ground items hidden by your active loot filter except gold (`loot.autoRemoveHidden` / `/qol autohide`), and automatic pickup & stashing of dropped currency, fragments, scarabs, essences, fossils, resonators, oils, catalysts, splinters, breachstones, delirium orbs, divination cards, incubators, and vault keys into matching stash tabs (`loot.autoStashCurrency` / `/qol autostash`). Plus free portals using PoE's own Use Portal Scroll keybind.
 - **Unlock All Crafting Recipes:** Run `/qol recipes` to permanently unlock every Crafting Bench recipe for your current league and sync it live to the client (no relog required).
-- **Live Economy Price Popups:** Displays Chaos/Divine value popups when picking up currency (powered by Live Economy / Faustus rates).
+- **Live Economy Price Popups:** Displays the game's native Chaos/Divine floating popups when picking up currency (powered by Live Economy / Faustus rates).
 - **65,000 Stack Sizes:** Raises stackable currencies to 65,000 (preserving shard/splinter/divination card stack sizes). Applied on next server start via ContentPatch.
 
 ---

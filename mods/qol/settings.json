@@ -161,25 +161,6 @@
           "default": false,
           "label": "Standard's prices instead of the current league's"
         },
-        "overlay": {
-          "type": "bool",
-          "default": true,
-          "label": "Price lines in the LECE HUD panel",
-          "description": "Every priced pickup, to the cent (+0.08 chaos  Jeweller's Orb), shown in the LECE HUD panel."
-        },
-        "overlayMinimum": {
-          "type": "number",
-          "default": 0.01,
-          "min": 0,
-          "max": 100000,
-          "label": "Smallest worth in the price lines (chaos)"
-        },
-        "overlayWithPopups": {
-          "type": "bool",
-          "default": false,
-          "label": "HUD price lines even when the game shows its popup",
-          "description": "Off: a pickup that gets the game's own number popup gets no HUD line, so the price never shows twice. Pickups worth too little for the popup (under 1 chaos) still get a HUD line."
-        },
         "remember": {
           "type": "bool",
           "default": true,

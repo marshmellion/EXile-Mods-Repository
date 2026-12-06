@@ -13,8 +13,8 @@ using GameServer.Core.Protocol.Instance;
 /// </summary>
 public sealed partial class QolMod : IMod, IDisposable
 {
-    sealed record PriceChoices(bool Enabled = true, double MinimumChaos = 1, bool Standard = false, bool Overlay = true, double OverlayMinimum = 0.01,
-        bool Remember = true, bool OverlayWithPopups = false, string PopupIcon = "orbs");
+    sealed record PriceChoices(bool Enabled = true, double MinimumChaos = 1, bool Standard = false,
+        bool Remember = true, string PopupIcon = "orbs");
     sealed record LootChoices(int MaxItems = 250, bool Gold = true, bool AutoCollectGold = false,
         bool AutoRemoveHidden = false, bool AutoRemoveKeepUniques = true, bool AutoRemoveKeepGems = true,
         bool AutoStashCurrency = false, bool AutoStashFilterOnly = false, double AutoLootIntervalSeconds = 1.5,
@@ -52,10 +52,8 @@ public sealed partial class QolMod : IMod, IDisposable
         public DateTime LastPortalAt;
         public bool Busy;
         public DateTime NextWatch;
-        // Recent price lines for the LECE HUD panel: what was picked up and its worth, newest last.
-        public readonly List<(int Id, DateTime At, string Text)> Pickups = [];
-        public int PickupId;
         // Pop-ups other mods ask for (localexile.qol.toast): the newest one shows, with its sound.
+        public readonly object ToastLock = new();
         public string Toast = "";
         public string ToastSound = "";
         public DateTime ToastAt;
@@ -111,11 +109,11 @@ public sealed partial class QolMod : IMod, IDisposable
         HookAutoGold(id);
         HookPriceWatch(id);
         // Any mod can show a toast in the LECE HUD: (player, text, virtual .ogg path or null).
-        AppDomain.CurrentDomain.SetData("localexile.qol.toast", (Action<Player, string, string?>)((player, text, sound) =>
+        Action<Player, string, string?> toastHandler = (player, text, sound) =>
         {
             if (!_choices.Toasts) return;
             var state = StateOf(player);
-            lock (state.Pickups)
+            lock (state.ToastLock)
             {
                 state.Toast = text;
                 state.ToastSound = _choices.ToastSounds ? sound ?? "" : "";
@@ -123,6 +121,12 @@ public sealed partial class QolMod : IMod, IDisposable
                 state.ToastId++;
             }
             _bridge.InvalidateLastPush(player);
+        };
+        AppDomain.CurrentDomain.SetData("localexile.qol.toast", toastHandler);
+        mod.Lifetime.Own(new Cleanup(() =>
+        {
+            if (ReferenceEquals(AppDomain.CurrentDomain.GetData("localexile.qol.toast"), toastHandler))
+                AppDomain.CurrentDomain.SetData("localexile.qol.toast", null);
         }));
         GameEvents.Command(id, "qol",
             "/qol deposit | vendor | sort | sorttab | id | idtab | idground | maps | loot | portal | recipes | autogold [on|off] | autohide [on|off] | autostash [on|off] | prices [on|off] | status (quality of life; LECE panels do the same)",
@@ -146,6 +150,8 @@ public sealed partial class QolMod : IMod, IDisposable
         });
         mod.Log($"native LECE bridge + chat fallback ready, stacks {_choices.StackSize}");
     }
+
+    sealed class Cleanup(Action clean) : IDisposable { public void Dispose() => clean(); }
 
     public void Dispose()
     {
@@ -370,7 +376,6 @@ public sealed partial class QolMod : IMod, IDisposable
             w.WriteString("tabType", tabType);
             w.WriteBoolean("vendorArmed", DateTime.UtcNow < state.VendorArmedUntil);
             w.WriteString("message", fresh ? state.Message : "");
-            w.WriteString("pickups", Pickups(state, false));
             w.WriteString("toast", toastFresh ? state.Toast : "");
             w.WriteString("toastSound", toastFresh ? state.ToastSound : "");
             w.WriteNumber("toastId", state.ToastId);

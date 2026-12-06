@@ -420,9 +420,14 @@ public sealed class CosmeticDropsMod : IMod
         try
         {
             Directory.CreateDirectory(_savesFolder);
-            string json;
-            lock (save) json = JsonSerializer.Serialize(save);
-            File.WriteAllText(SaveFile(AccountOf(player)), json);
+            string file = SaveFile(AccountOf(player));
+            string tmp = file + ".tmp";
+            lock (save)
+            {
+                string json = JsonSerializer.Serialize(save);
+                File.WriteAllText(tmp, json);
+                File.Move(tmp, file, overwrite: true);
+            }
         }
         catch (Exception e) { _log($"save not written: {e.Message}"); }
     }
@@ -569,11 +574,11 @@ public sealed class CosmeticDropsMod : IMod
         bool fresh;
         lock (save) fresh = save.Hideouts.Add(h.Row);
         if (fresh) Write(player);
-        await Program.Send(player, InstanceMicrotransactions.Hideouts(GameEvents.HideoutsOwnedBy(player, HideoutRows())), $"cosmeticdrops: unlocked {h.Name}");
+        if (HideoutCatalog.Hideouts.FirstOrDefault(x => x.Row == h.Row) is { } ch && !HideoutCatalog.IsMtx(h.Row))
+            await Game.UnlockHideoutForPlayer(player, ch.AreaId, $"cosmeticdrops: {how}");
+        await Program.Send(player, InstanceMicrotransactions.Hideouts(GameEvents.HideoutsOwnedBy(player, Game.AccountSelectableHideoutRows(player))), $"cosmeticdrops: unlocked {h.Name}");
         await Notice(player, fresh ? $"Hideout unlocked: {h.Name}" : $"Already owned: {h.Name}", $"Hideout - {how}", $"LocalExileHideout{h.Row}");
     }
-
-    static byte[] HideoutRows() => HideoutCatalog.OwnedRows;
 
     async Task Notice(Player player, string title, string detail, string? banner = null)
     {
@@ -785,7 +790,8 @@ public sealed class CosmeticDropsMod : IMod
     {
         if (!_c.Enabled || !kind.EndsWith("strongbox", StringComparison.Ordinal)) return;
         var rng = Random.Shared;
-        if (Targeting && T.Strongbox > 0 && rng.Next(Math.Max(1, (int)(T.Strongbox / Multiplier("strongboxes")))) == 0)
+        double sbMult = Multiplier("strongboxes");
+        if (Targeting && T.Strongbox > 0 && sbMult > 0 && rng.NextDouble() * (T.Strongbox / sbMult) < 1.0)
         {
             int code = PickFrom(player, "strongboxes", T.OnlyNew, rng);
             if (code == 0) code = PickFrom(player, TilesetHere(player), T.OnlyNew, rng);
@@ -892,6 +898,9 @@ public sealed class CosmeticDropsMod : IMod
         {
             case "give" or "unlock" when rest.Equals("all", StringComparison.OrdinalIgnoreCase):
                 lock (save) { foreach (var c in _cosmetics) save.Cosmetics.Add(c.Hash); foreach (var h in _hideouts) save.Hideouts.Add(h.Row); }
+                foreach (var h in _hideouts)
+                    if (HideoutCatalog.Hideouts.FirstOrDefault(x => x.Row == h.Row) is { } ch && !HideoutCatalog.IsMtx(h.Row))
+                        Game.UnlockAccountHideout(player, ch.AreaId);
                 Write(player);
                 await who.Tell("Every cosmetic and hideout unlocked. Change area (or log in again) to see all of them.");
                 return;
