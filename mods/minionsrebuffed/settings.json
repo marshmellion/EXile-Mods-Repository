@@ -4,7 +4,7 @@
     "enabled": {
       "type": "bool",
       "default": true,
-      "label": "Minion Unnerf on",
+      "label": "Minions Rebuffed on",
       "applies": "now"
     },
     "spectres": {

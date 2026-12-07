@@ -3,7 +3,7 @@ using GameServer.Core.Protocol.Instance;
 using GameServer.Core.Protocol.Login;
 
 /// <summary>
-/// Minion Unnerf: undoes some of the spectre and minion nerfs, and lets anything be a spectre.
+/// Minions Rebuffed: undoes some of the spectre and minion nerfs, and lets anything be a spectre.
 /// - Spectre level as before 3.19: a level 20 Raise Spectre makes level 76 spectres (now 70), level 25 makes 83 (now 78).
 /// - Minion damage and life as before 3.19: that patch cut minion damage and life (not spectres') by about 20% at gem
 ///   level 20; this gives it back as more damage and more life on the minion skills.
@@ -11,9 +11,9 @@ using GameServer.Core.Protocol.Login;
 ///   maximum life".
 /// - Any monster's corpse can be raised as a spectre: unique ones and bosses too, and the ones GGG made un-raisable.
 /// - Optionally, your minions' kills count as your kills too (on-kill effects, charges), and still as theirs.
-/// Every part has its own setting. Needs the server's GemLevelStats and CorpseRaisable (the private hooks).
+/// Every part has its own setting. Uses GameEvents.GemLevelStats, CorpseRaisable, SpellRepeatCount, and OwnedKillCountsAsYours.
 /// </summary>
-public sealed class MinionUnnerfMod : IMod, IDisposable
+public sealed class MinionsRebuffedMod : IMod, IDisposable
 {
     sealed record Choices(bool Enabled = true, SpectreChoices? Spectres = null, MinionChoices? Minions = null, SupportChoices? Supports = null,
         KillChoices? Kills = null);
@@ -41,9 +41,14 @@ public sealed class MinionUnnerfMod : IMod, IDisposable
         ItemDamagePrefixes.Any(prefix => effect.StartsWith(prefix, StringComparison.Ordinal));
 
     readonly CancellationTokenSource _cts = new();
+    readonly CancellationToken _unloadToken;
+    int _disposed;
+
+    public MinionsRebuffedMod() => _unloadToken = _cts.Token;
 
     public void Dispose()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
         _cts.Cancel();
         _cts.Dispose();
     }
@@ -54,8 +59,6 @@ public sealed class MinionUnnerfMod : IMod, IDisposable
         _c = mod.Settings<Choices>();
         _log = mod.Log;
         if (!_c.Enabled) { mod.Log("off"); return; }
-        bool hooks = typeof(GameEvents).GetField("GemLevelStats") is not null && typeof(GameEvents).GetField("CorpseRaisable") is not null;
-        if (!hooks) { mod.Log("waiting for a server update (update-main): this server has no GemLevelStats / CorpseRaisable hooks yet, so nothing changes"); return; }
         Subscribe(id);
         // The game's client will not aim Raise Spectre at some corpses (unique monsters, bosses): this raises one anyway.
         GameEvents.Command(id, "spectre", "/spectre [name] (raise the nearest corpse, or the nearest one with that name, as a spectre)", RaiseCommand);
@@ -64,25 +67,13 @@ public sealed class MinionUnnerfMod : IMod, IDisposable
             + $"Minion Damage Support {(G.OldMinionDamage ? "as before 3.15" : "as now")}; any corpse as a spectre: {(S.AnyCorpse ? "yes" : "no")}; minion kills count as yours: {(K.MinionKillsAreYours ? "yes" : "no")}");
     }
 
-    // Through reflection, so the mod still compiles (and says what is missing) on a server without the hooks.
     void Subscribe(string id)
     {
-        Hook(id, "GemLevelStats", (Action<string, int, Dictionary<uint, int>>)GemStats);
-        Hook(id, "CorpseRaisable", (Func<Player, SpawnedMonster, string, bool?>)Raisable);
+        GameEvents.GemLevelStats.Add(id, GemStats);
+        GameEvents.CorpseRaisable.Add(id, Raisable);
         // /spectre raises one corpse: its cast does not repeat (Spell Echo), which would raise the next corpse too.
-        if (typeof(GameEvents).GetField("SpellRepeatCount") is not null)
-            Hook(id, "SpellRepeatCount", (Func<Player, ushort, string, int, int?>)CommandRepeats);
-        else if (S.CommandIgnoresSpellEcho) _log("/spectre ignoring Spell Echo: this server has no SpellRepeatCount hook yet (update-main)");
-        // Newer than the other two: a server without it still gets the rest.
-        if (typeof(GameEvents).GetField("OwnedKillCountsAsYours") is not null)
-            Hook(id, "OwnedKillCountsAsYours", (Func<Player, SpawnedMonster, bool>)((_, _) => K.MinionKillsAreYours));
-        else if (K.MinionKillsAreYours) _log("minion kills as yours: this server has no OwnedKillCountsAsYours hook yet (update-main)");
-    }
-
-    static void Hook(string id, string name, Delegate run)
-    {
-        object gameEvent = typeof(GameEvents).GetField(name)!.GetValue(null)!;
-        gameEvent.GetType().GetMethod("Add")!.Invoke(gameEvent, [id, run]);
+        GameEvents.SpellRepeatCount.Add(id, CommandRepeats);
+        GameEvents.OwnedKillCountsAsYours.Add(id, (_, _) => K.MinionKillsAreYours);
     }
 
     // ---- /spectre ----
@@ -92,7 +83,7 @@ public sealed class MinionUnnerfMod : IMod, IDisposable
         if (player.Closed || player.LeavingArea) return;
         var who = Program.PlayerOf(player);
         if (player.PlayerLife == 0) { await who.Tell("You cannot raise a spectre while dead."); return; }
-        if (!S.AnyCorpse) { await who.Tell("Spectre Unnerf: \"Any monster can be a spectre\" is off."); return; }
+        if (!S.AnyCorpse) { await who.Tell("Minions Rebuffed: \"Any monster can be a spectre\" is off."); return; }
         var skills = Game.SkillsFor(player);
         var gem = Game.GemSkillEffects(player).FirstOrDefault(g => IsRaiseSpectre(skills.EffectId(g.Effect)));
         if (gem.Name is null) { await who.Tell("You have no Raise Spectre gem socketed."); return; }
@@ -125,7 +116,8 @@ public sealed class MinionUnnerfMod : IMod, IDisposable
         }
         // The client's own cast on that corpse (C→S 0x24 with the Raise Spectre skill), in the area's frame after this command.
         var bytes = new LoginWriter().U16(InstanceTransfer.UseSkillOnObjectId).U32(corpse.Id).U16(gem.Id).U16(0xffff).U16(0x0408).ToArray();
-        var token = _cts.Token;
+        var token = _unloadToken;
+        if (token.IsCancellationRequested) return;
         _ = Task.Run(async () =>
         {
             try

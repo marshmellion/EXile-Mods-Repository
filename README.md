@@ -20,7 +20,7 @@ description starts with what it needs and what it works with.
 | [bodyauras](mods/bodyauras/) | the EX-citing Build, Python | every weapon effect as a Body Aura, and auras on minions, pets, totems, traps and mines |
 | [qol](mods/qol/) | nothing extra (more with EX-citing Build) | Stash Open defaults, Deposit All, Vendor Tab, Sorting, Identify All, Loot/Auto-Gold/Auto-Hide/Auto-Stash, Free Portal, `/qol recipes`, Price Popups, Item Restrictions, and EX-citing extras (65k stacks, Harvest/Gems panels, `/qol open`) |
 | [harvestcrafts](mods/harvestcrafts/) | nothing extra | the Harvest crafts the game removed, as `/hc` chat commands |
-| [minionunnerf](mods/minionunnerf/) | nothing extra | spectres and minions as before their nerfs; raise any corpse with `/spectre` |
+| [minionsrebuffed](mods/minionsrebuffed/) | LocalExile `0.7.2-beta`+ | spectres and minions as before their nerfs; raise any corpse with `/spectre` |
 | [statecontrol](mods/statecontrol/) | LocalExile 0.7.0-beta+ | save/load characters and stash, stash tab tools, level 100 characters, set level, Pantheon, rename characters via `/scon` |
 | [namesmith](mods/namesmith/) | LocalExile 0.7.2-beta+ | `/rename` items and thematic generated names for rare items and rare monsters (`/namesmith`) |
 | [lootrework](mods/lootrework/) | nothing extra | fused 3.29 parity loot rework: real PoE drop shares, 4-bucket IIQ/IIR, T0-T5 unique weights, Rogue Exile full-gear drops, Map Drop Equity, and `/loot` |
@@ -108,7 +108,7 @@ works with. The maintainers publish the releases of the mods in this repository.
 | [bodyauras](mods/bodyauras/) | every weapon effect as a Body Aura, and auras on minions, pets, totems, traps and mines; needs the EX-citing Build |
 | [qol](mods/qol/) | deposit all, vendor a stash tab, sorting, loot and prices |
 | [harvestcrafts](mods/harvestcrafts/) | the Harvest crafts the game removed, as chat commands |
-| [minionunnerf](mods/minionunnerf/) | spectres and minions as before their nerfs; any corpse can be a spectre |
+| [minionsrebuffed](mods/minionsrebuffed/) | spectres and minions as before their nerfs; any corpse can be a spectre |
 | [namesmith](mods/namesmith/) | `/rename` an item; bigger generated names for rare items and rare monsters (monsters need the EX-citing Build) |
 | [crucible](mods/crucible/) | Crucible (3.21) league: in-zone Crucible Forges, branching weapon/shield passive trees, Magmatic Ore, sell-bonus vendor rewards, Geodes/Remnants, and Forge of the Titans tree combining; a league's mod |
 | [loottools](mods/loottools/) | filter-aware Loot Magnet (`Alt+M`), AoE Pickup (`Alt+G`), atomic Ground Loot Merger (`Alt+R` + optional auto-merge), and quick Item Filter reload (`Alt+F`) with optional LECE HUD/keybinds and `/loottools` chat fallback |

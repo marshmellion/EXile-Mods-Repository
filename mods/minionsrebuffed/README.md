@@ -1,7 +1,6 @@
-# Minion Unnerf
+# Minions Rebuffed
 
-> **Compatibility:** LocalExile `0.5.0-beta` through `0.7.1-beta`+ (standalone — works on its own)  
-> **Works with:** Body Auras (dress your Spectres and Minions with any Body Aura)
+> **Compatibility:** LocalExile `0.7.2-beta`+ (uses `GameEvents.GemLevelStats`, `CorpseRaisable`, `SpellRepeatCount`, and `OwnedKillCountsAsYours`)
 
 Reverts major historic Path of Exile Spectre and Minion nerfs, lets minion kills count as your own kills for on-kill effects, and lets you raise **any monster corpse in the game** (including unique monsters and bosses) as a Spectre.
 
@@ -32,7 +31,7 @@ Every setting applies immediately on save via `ModHost` hot-reload (already-summ
 
 | Setting | Default | Range / Type | Description |
 | --- | --- | --- | --- |
-| `enabled` | `true` | bool | Master enable toggle for Minion Unnerf |
+| `enabled` | `true` | bool | Master enable toggle for Minions Rebuffed |
 | `spectres.oldLevel` | `true` | bool | Use pre-3.19 Raise Spectre level scaling (lvl 20 → 76, lvl 25 → 83) |
 | `spectres.extraLevels` | `0` | `-20`..`30` | Flat bonus/penalty levels added to raised Spectres |
 | `spectres.maxLevel` | `100` | `1`..`100` | Maximum raised Spectre monster level cap |
