@@ -23,7 +23,6 @@ description starts with what it needs and what it works with.
 | [minionsrebuffed](mods/minionsrebuffed/) | LocalExile `0.7.2-beta`+ | spectres and minions as before their nerfs; raise any corpse with `/spectre` |
 | [statecontrol](mods/statecontrol/) | LocalExile 0.7.0-beta+ | save/load characters and stash, stash tab tools, level 100 characters, set level, Pantheon, rename characters via `/scon` |
 | [namesmith](mods/namesmith/) | LocalExile 0.7.2-beta+ | `/rename` items and thematic generated names for rare items and rare monsters (`/namesmith`) |
-| [lootrework](mods/lootrework/) | nothing extra | fused 3.29 parity loot rework: real PoE drop shares, 4-bucket IIQ/IIR, T0-T5 unique weights, Rogue Exile full-gear drops, Map Drop Equity, and `/loot` |
 | [atlasexpansion](mods/atlasexpansion/) | LocalExile 0.7.1-beta+ (LECE for UI) | expandable radial Atlas Passive Tree window with full Crucible branch, Exciting Crucible Keystone, public branch API, and `/atlasexp` |
 | [expandedcurrencies](mods/expandedcurrencies/) | LocalExile 0.7.1-beta+ (LECE for UI) | native currency tab expansion with extra league currencies, search bar, Deposit All support, and `/ec` chat fallback |
 
