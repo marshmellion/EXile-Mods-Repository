@@ -15,7 +15,7 @@ description starts with what it needs and what it works with.
 
 | Mod | Needs | What it does |
 |---|---|---|
-| [excitingitems](mods/excitingitems/) | the EX-citing Build (`0.7.1-beta`+) | rare surprises on drops: unique modifiers as implicits, legacy uniques and currency, 20+ new orbs, and `/exciting` |
+| [excitingitems](mods/excitingitems/) | the EX-citing Build (`0.7.1-beta`+) | rare surprises on drops: unique modifiers as implicits, legacy uniques and currency, 20+ new orbs (original icons built in; optional local client-recolour script in [`tools/generators/excitingitems/make_orb_art.py`](tools/generators/excitingitems/make_orb_art.py)), and `/exciting` |
 | [cosmeticdrops](mods/cosmeticdrops/) | the EX-citing Build (`0.7.1-beta`+) | Sealed Cosmetics, Cosmetic Caches, configurable copy counts, and `/cosmetics` tracking |
 | [bodyauras](mods/bodyauras/) | the EX-citing Build, Python | every weapon effect as a Body Aura, and auras on minions, pets, totems, traps and mines |
 | [qol](mods/qol/) | nothing extra (more with EX-citing Build) | Stash Open defaults, Deposit All, Vendor Tab, Sorting, Identify All, Loot/Auto-Gold/Auto-Hide/Auto-Stash, Free Portal, `/qol recipes`, Price Popups, Item Restrictions, and EX-citing extras (65k stacks, Harvest/Gems panels, `/qol open`) |
@@ -25,6 +25,8 @@ description starts with what it needs and what it works with.
 | [namesmith](mods/namesmith/) | LocalExile 0.7.2-beta+ | `/rename` items and thematic generated names for rare items and rare monsters (`/namesmith`) |
 | [atlasexpansion](mods/atlasexpansion/) | LocalExile 0.7.1-beta+ (LECE for UI) | expandable radial Atlas Passive Tree window with full Crucible branch, Exciting Crucible Keystone, public branch API, and `/atlasexp` |
 | [expandedcurrencies](mods/expandedcurrencies/) | LocalExile 0.7.1-beta+ (LECE for UI) | native currency tab expansion with extra league currencies, search bar, Deposit All support, and `/ec` chat fallback |
+
+**Optional local orb recolour script (Exciting Items):** Exciting Items ships 100% original custom orb icons out of the box (no base-game art distributed). Players who prefer recoloured versions of the base game's currency art generated locally from their own client files can use [`tools/generators/excitingitems/make_orb_art.py`](tools/generators/excitingitems/make_orb_art.py), which reads your local `Client\` via `tools/ContentPatch`, tints/glows the 27 orb icons with Python 3 + Pillow, and updates your local `Mods/Binaries/excitingitems/content/*.json` packs on your PC.
 
 **The EX-citing Build** is LocalExile with what these mods need that is not in LocalExile yet:
 https://github.com/marshmellion/LocalExile/tree/exciting/Exciting (its README walks you through the install; the easiest

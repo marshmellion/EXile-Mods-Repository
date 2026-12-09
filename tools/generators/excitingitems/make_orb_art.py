@@ -1,7 +1,7 @@
-# Builds the custom orbs' pictures from the game's own currency art (.dds files, 80 x 80): recoloured, with glow, so
-# they sit beside the real orbs. The game's art is not ours to share, so the pictures are made on each player's own
-# computer from their own client (the setup does it; without Python and Pillow the orbs keep their simple art).
-#   make_orb_art.py --client <LocalExile folder>       reads the client there, puts the pictures into the content packs
+# Optional local orb recolour generator: builds recoloured/glowing versions of the 27 custom orbs from your own
+# copy of the game's currency art (.dds files, 80 x 80) on your own PC (never distributed with the mod, since
+# Exciting Items ships 100% original built-in orb art out of the box).
+#   make_orb_art.py --client <LocalExile folder>       reads the client there, updates Mods/Binaries/excitingitems/content/*.json
 #   make_orb_art.py <folder with the .dds> <out folder> [preview.png]
 import sys, math, os, glob, re, base64, subprocess, tempfile, json
 try:
@@ -356,8 +356,9 @@ for i, im in enumerate([radiant, krangle, limit, defiled, flawless, prefix, suff
 if not client_mode:
     sheet.save(sys.argv[3] if len(sys.argv) > 3 else f"{out}/orb_art_preview.png")
 else:
-    # Into the content packs (imageBase64 of each orb's .dds entry); the next start puts them into the game.
-    content = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "content")
+    # Update the installed mod's content packs inside <LocalExile folder> when present, otherwise fall back to ../content.
+    installed_content = os.path.join(root, "Mods", "Binaries", "excitingitems", "content")
+    content = installed_content if os.path.isdir(installed_content) else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "content")
     changed = 0
     for pack in glob.glob(os.path.join(content, "*.json")):
         text = open(pack, encoding="utf-8").read()
