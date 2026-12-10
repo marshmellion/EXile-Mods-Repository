@@ -211,11 +211,21 @@ internal sealed class CrucibleBranch(AtlasExpansionMod.Choices choices, Action<s
             if (ForgeAreaHashes().Contains(request.Area)) return true;
             if (!Game.MapDevices.IsMapArea(request.Area)) return false;
 
-            if (FindPlayerForRequest(request) is not { } reqPlayer) return false;
-            if (!AtlasExpansionApi.HasNode(reqPlayer, EnableNodeId)) return false;
+            string owner = request.Map?.Owner is { Length: > 0 } mo ? mo : request.Character;
+            bool hasNode;
+            int spawnPct;
+            if (FindPlayerForRequest(request, owner) is { } reqPlayer)
+            {
+                hasNode = AtlasExpansionApi.HasNode(reqPlayer, EnableNodeId);
+                spawnPct = Math.Clamp(AtlasExpansionApi.StatTotal(reqPlayer, StatSpawnPct), 0, 100);
+            }
+            else
+            {
+                hasNode = AtlasExpansionApi.HasNodeForCharacter(owner, request.League, EnableNodeId);
+                spawnPct = Math.Clamp(AtlasExpansionApi.StatTotalForCharacter(owner, request.League, StatSpawnPct), 0, 100);
+            }
 
-            int spawnPct = Math.Clamp(AtlasExpansionApi.StatTotal(reqPlayer, StatSpawnPct), 0, 100);
-            if (spawnPct <= 0) return false;
+            if (!hasNode || spawnPct <= 0) return false;
             if (spawnPct >= 100) return true;
 
             // Deterministic per-(area, seed) roll so client & server agree on whether this map has a Forge.
@@ -234,13 +244,15 @@ internal sealed class CrucibleBranch(AtlasExpansionMod.Choices choices, Action<s
     static bool IsCrucibleForgeAreaId(string? areaId) =>
         areaId is "CrucibleLeagueArea" or "CrucibleLeagueAreaUber";
 
-    static Player? FindPlayerForRequest(AreaStatsRequest request)
+    static Player? FindPlayerForRequest(AreaStatsRequest request, string owner)
     {
         if (Program.ActingPlayer.Value is { } acting
-            && string.Equals(acting.Character.Name, request.Character, StringComparison.OrdinalIgnoreCase))
+            && (string.Equals(acting.Character.Name, owner, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(acting.Character.Name, request.Character, StringComparison.OrdinalIgnoreCase)))
             return acting;
         return Program.InGame.Keys.FirstOrDefault(p =>
-            !p.Closed && string.Equals(Program.CharacterName(p), request.Character, StringComparison.OrdinalIgnoreCase));
+            !p.Closed && (string.Equals(Program.CharacterName(p), owner, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(Program.CharacterName(p), request.Character, StringComparison.OrdinalIgnoreCase)));
     }
 
     // ---- Crucible Tree Enhancer, Bonus XP, and Bonus Geode Drops ----

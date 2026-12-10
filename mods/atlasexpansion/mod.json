@@ -3,7 +3,7 @@
   "name": "Atlas Tree Expansion",
   "description": "Expandable radial Atlas Passive Tree window (shared Atlas Passive Points per preset) with a full Crucible Forge branch, Exciting Crucible Keystone, and public branch API. Includes optional LECE native UI and /atlasexp commands.",
   "author": "marshmellion",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "kind": "feature",
   "depends": [
     "Game",

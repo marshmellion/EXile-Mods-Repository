@@ -50,6 +50,7 @@ public static class AtlasExpansionApi
     static readonly Dictionary<string, HashSet<string>> Adjacency = new(StringComparer.OrdinalIgnoreCase);
 
     internal static Func<Player, int, IReadOnlySet<string>>? AllocatedReader;
+    internal static Func<string, string?, IReadOnlySet<string>>? AllocatedByCharacterReader;
     internal static Func<string, bool>? ModLoadedChecker;
 
     /// <summary>Fired whenever a player allocates or refunds nodes in the Atlas Tree Expansion.</summary>
@@ -176,6 +177,16 @@ public static class AtlasExpansionApi
         return FindNode(nodeId) is { } node && IsNodeAvailable(node);
     }
 
+    /// <summary>Whether <paramref name="character"/> in <paramref name="league"/> has <paramref name="nodeId"/> allocated
+    /// on their saved active Atlas preset (used during area preparation before a live Player session exists).</summary>
+    public static bool HasNodeForCharacter(string character, string? league, string nodeId)
+    {
+        if (AllocatedByCharacterReader is null || string.IsNullOrWhiteSpace(character)) return false;
+        var set = AllocatedByCharacterReader(character, league);
+        if (!set.Contains(nodeId)) return false;
+        return FindNode(nodeId) is { } node && IsNodeAvailable(node);
+    }
+
     /// <summary>Sums a custom stat key across all allocated (and available) Atlas Expansion nodes on the player's active preset.</summary>
     public static int StatTotal(Player player, string statKey) =>
         StatTotal(player, Game.AtlasActivePreset(player), statKey);
@@ -184,6 +195,20 @@ public static class AtlasExpansionApi
     {
         if (AllocatedReader is null) return 0;
         var set = AllocatedReader(player, preset);
+        return SumStats(set, statKey);
+    }
+
+    /// <summary>Sums a custom stat key across all allocated (and available) Atlas Expansion nodes on
+    /// <paramref name="character"/>'s saved active Atlas preset in <paramref name="league"/>.</summary>
+    public static int StatTotalForCharacter(string character, string? league, string statKey)
+    {
+        if (AllocatedByCharacterReader is null || string.IsNullOrWhiteSpace(character)) return 0;
+        var set = AllocatedByCharacterReader(character, league);
+        return SumStats(set, statKey);
+    }
+
+    static int SumStats(IReadOnlySet<string> set, string statKey)
+    {
         int sum = 0;
         lock (Gate)
         {

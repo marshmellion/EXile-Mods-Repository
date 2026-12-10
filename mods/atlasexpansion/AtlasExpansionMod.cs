@@ -40,6 +40,7 @@ public sealed class AtlasExpansionMod : IMod, IDisposable
 
         AtlasExpansionApi.ResetRegistry();
         AtlasExpansionApi.AllocatedReader = GetAllocatedSet;
+        AtlasExpansionApi.AllocatedByCharacterReader = GetAllocatedSetForCharacter;
         AtlasExpansionApi.ModLoadedChecker = modId => GameEventOwners.Count(modId) > 0;
 
         // Register built-in Crucible branch (and its 10-point Exciting Items keystone when excitingitems is loaded).
@@ -116,6 +117,21 @@ public sealed class AtlasExpansionMod : IMod, IDisposable
     {
         if (preset < 0 || preset >= 3) return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var presets = LoadPresets(Game.PersonalStashOf(player));
+        return new HashSet<string>(presets[preset], StringComparer.OrdinalIgnoreCase);
+    }
+
+    static IReadOnlySet<string> GetAllocatedSetForCharacter(string character, string? league)
+    {
+        if (string.IsNullOrWhiteSpace(character)) return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        string account = CharacterSaves.AccountOf(character) ?? character;
+        var stash = AccountStash.For(AccountStash.Key(account, league), Program.Items);
+        IReadOnlyList<IReadOnlyCollection<ushort>> vanillaPresets =
+            Game.LoadAccountAtlasPassives(stash) is { Presets.Count: > 0 } ap
+                ? ap.Presets
+                : CharacterSaves.Load(character)?.AtlasPassivePresets ?? [[], [], []];
+        int preset = Game.AtlasActivePreset(stash, vanillaPresets);
+        if (preset < 0 || preset >= 3) preset = 0;
+        var presets = LoadPresets(stash);
         return new HashSet<string>(presets[preset], StringComparer.OrdinalIgnoreCase);
     }
 
