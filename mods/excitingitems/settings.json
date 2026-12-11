@@ -3252,6 +3252,12 @@
           "default": true,
           "label": "Say so in chat when one drops"
         },
+        "describeInNote": {
+          "type": "bool",
+          "default": true,
+          "label": "Describe passives in item note",
+          "description": "Write what each allocated passive or ascendancy does into the jewel's item note when it drops."
+        },
         "normalWeight": {
           "type": "number",
           "default": 1,
