@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.2.0] - 2026-12-19
+
+- Added complete Simplified Chinese localization for excitingitems player-visible text: all 3,898 Twisted labels, 5,156 Twisted outcomes, and 954 alternate-quality templates now have detailed Chinese wording with no generic fallback. Terminology follows the CN Path of Exile client and community references (LE.trade, poedb, and the LocalExile Waypoint localization PRs), with semantic placeholder substitution and Chinese item-note state kept compatible with existing items.
+- Localized the client tooltip overrides for restored legacy currencies (Orb of Horizons, Harbinger's Orb, the three Sentinel Recombinators, and Reflecting Mist) and aligned their runtime chat names with the canonical Simplified Chinese currency names.
+
 ## [2.1.4] - 2026-12-17
 
 - Added underflow and overflow protection (`StatBounds.cs`) across all modifier-value scaling paths (Empowered affixes, Reflecting Mist, Eldritch Overclock, Orb of Usurpation, Orb of the Twin-Soul, Vial of Symbiosis, Cartographer's Pendulum, Custom Implicits, and Twisted Replicas): prevents flask charge cost underflow (`429466` / infinite flask uses), negative local defences (`4294967...`), sub-zero added weapon damage, >100% cost/requirement/damage-taken reductions, and `int32` scaling overflows while preserving stock ranges and seed/index stats.
