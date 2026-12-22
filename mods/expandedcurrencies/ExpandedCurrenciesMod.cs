@@ -12,7 +12,7 @@ namespace LocalExile.Mods.ExpandedCurrencies;
 /// Dynamic, mod-extensible Expanded Currencies stash for unspecialized vanilla currencies and custom mod orbs.
 /// Works standalone with optional LECE native UI (over HostRuleset 0xA0) and <c>/ec</c> chat fallback.
 /// </summary>
-public sealed class ExpandedCurrenciesMod : IMod, IDisposable
+public sealed partial class ExpandedCurrenciesMod : IMod, IDisposable
 {
     const string StorageKey = "expandedcurrencies.counts";
     const string LegacyStorageKey = "qol.expanded-currencies";
@@ -33,7 +33,7 @@ public sealed class ExpandedCurrenciesMod : IMod, IDisposable
     const int CatalogChunkSize = 30;
 
     sealed record KeybindChoices(string Toggle = "");
-    sealed record Choices(bool QuickStash = true, string[]? Keep = null, KeybindChoices? Keybinds = null);
+    sealed record Choices(string Language = "en", bool QuickStash = true, string[]? Keep = null, KeybindChoices? Keybinds = null);
 
     sealed record SlotDef(
         string Id,
@@ -77,6 +77,7 @@ public sealed class ExpandedCurrenciesMod : IMod, IDisposable
         string id = mod.Manifest.Id;
         _log = mod.Log;
         _choices = mod.Settings<Choices>();
+        SyncSettingsLabels(mod.Folder);
         _keepNames = new HashSet<string>(
             (_choices.Keep ?? []).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()),
             StringComparer.OrdinalIgnoreCase);
@@ -137,7 +138,7 @@ public sealed class ExpandedCurrenciesMod : IMod, IDisposable
         GameEvents.Command(
             id,
             "ec",
-            "/ec [status | deposit | list [filter] | take <name> [count|stack] | catalog [filter]] (Expanded Currencies stash)",
+            "/ec [status | lang [en|zh] | deposit | list [filter] | take <name> [count|stack] | catalog [filter]] (Expanded Currencies stash)",
             HandleChatCommandAsync);
 
         _log($"loaded (quickStash={_choices.QuickStash}, keep={_keepNames.Count})");
@@ -498,7 +499,7 @@ public sealed class ExpandedCurrenciesMod : IMod, IDisposable
             return ("Omens", 1500);
         if (id.Contains("Tattoo", StringComparison.OrdinalIgnoreCase))
             return ("Tattoos", 1600);
-        if (id.StartsWith("Metadata/Items/Currency/LocalExile", StringComparison.OrdinalIgnoreCase))
+        if (IsModCurrencyId(id))
             return ("Mod Orbs", 500);
         if (id.StartsWith("Metadata/Items/Currency/SentinelCurrency", StringComparison.OrdinalIgnoreCase)
             || id.StartsWith("Metadata/Items/Currency/ReflectiveMist", StringComparison.OrdinalIgnoreCase)
@@ -514,6 +515,28 @@ public sealed class ExpandedCurrenciesMod : IMod, IDisposable
             return ("Special", 1220);
         return ("Special", 1250);
     }
+
+    static bool IsModCurrencyId(string id) =>
+        id.StartsWith("Metadata/Items/Currency/LocalExile", StringComparison.OrdinalIgnoreCase)
+        || id.StartsWith("Metadata/Items/Currency/Mods/", StringComparison.OrdinalIgnoreCase);
+
+    static string ExtractModId(string id)
+    {
+        const string modsPrefix = "Metadata/Items/Currency/Mods/";
+        if (id.StartsWith(modsPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            int slash = id.IndexOf('/', modsPrefix.Length);
+            if (slash > modsPrefix.Length)
+                return id[modsPrefix.Length..slash];
+        }
+        return "mod";
+    }
+
+    static bool IsNonFungibleModCurrency(ItemCatalog.BaseType bt) =>
+        NonFungibleCurrencyIds.Contains(bt.Id)
+        || bt.Id.EndsWith("Test", StringComparison.OrdinalIgnoreCase)
+        || bt.MaxStack <= 1
+        || bt.Components.Any(c => string.Equals(c, "Mods", StringComparison.OrdinalIgnoreCase));
 
     static bool IsExcludedVanillaId(string id, string name)
     {
@@ -604,16 +627,16 @@ public sealed class ExpandedCurrenciesMod : IMod, IDisposable
             AddModMap(SharedModMap(ModsMapKey));
             AddModMap(SharedModMap(LegacyModsMapKey));
 
-            // 2. Any other LocalExile custom stackable currencies + unspecialized vanilla currencies.
+            // 2. Any other custom mod stackable currencies + unspecialized vanilla currencies.
             foreach (var bt in catalog.All)
             {
                 if (!bt.Supported || byId.ContainsKey(bt.Id)) continue;
                 if (bt.Width != 1 || bt.Height != 1) continue;
-                if (bt.Id.StartsWith("Metadata/Items/Currency/LocalExile", StringComparison.OrdinalIgnoreCase))
+                if (IsModCurrencyId(bt.Id))
                 {
-                    if (NonFungibleCurrencyIds.Contains(bt.Id) || bt.Id.EndsWith("Test", StringComparison.OrdinalIgnoreCase))
+                    if (IsNonFungibleModCurrency(bt))
                         continue;
-                    AddSlot(bt, "mod", bt.Name, "Mod Orbs", "", 500);
+                    AddSlot(bt, ExtractModId(bt.Id), bt.Name, "Mod Orbs", "", 500);
                     continue;
                 }
 
@@ -873,8 +896,8 @@ public sealed class ExpandedCurrenciesMod : IMod, IDisposable
 
     async Task<(long Units, int Kinds, string Message)> DepositAllAsync(Player player)
     {
-        if (!player.StashOpen) return (0, 0, "Open your stash first.");
-        if (player.Closed || player.LeavingArea || player.PlayerLife == 0) return (0, 0, "Cannot access stash right now.");
+        if (!player.StashOpen) return (0, 0, T(player, "Open your stash first.", "请先打开仓库。"));
+        if (player.Closed || player.LeavingArea || player.PlayerLife == 0) return (0, 0, T(player, "Cannot access stash right now.", "当前无法访问仓库。"));
         var items = Game.ItemsOf(player);
         var snap = EnsureCatalog(Game.ItemsFor(player));
         var stash = Game.PersonalStashOf(player);
@@ -908,7 +931,7 @@ public sealed class ExpandedCurrenciesMod : IMod, IDisposable
         });
 
         if (totalUnits == 0)
-            return (0, 0, "No expanded currencies in inventory.");
+            return (0, 0, T(player, "No expanded currencies in inventory.", "背包中没有可存入的扩展通货。"));
 
         MarkStateChanged();
         foreach (var (row, gone) in changesByRow)
@@ -919,7 +942,9 @@ public sealed class ExpandedCurrenciesMod : IMod, IDisposable
         }
 
         await PushCountsIfReadyAsync(player).ConfigureAwait(false);
-        string msg = $"Deposited {totalUnits} expanded currenc{(totalUnits == 1 ? "y" : "ies")} ({deltas.Count} kind{(deltas.Count == 1 ? "" : "s")}).";
+        string msg = T(player,
+            $"Deposited {totalUnits} expanded currenc{(totalUnits == 1 ? "y" : "ies")} ({deltas.Count} kind{(deltas.Count == 1 ? "" : "s")}).",
+            $"已存入 {totalUnits} 个扩展通货（共 {deltas.Count} 种）。");
         return (totalUnits, deltas.Count, msg);
     }
 
@@ -927,7 +952,7 @@ public sealed class ExpandedCurrenciesMod : IMod, IDisposable
     {
         if (!player.StashOpen)
         {
-            await NotifyPlayerAsync(player, "Open your stash first.", "warning").ConfigureAwait(false);
+            await NotifyPlayerAsync(player, T(player, "Open your stash first.", "请先打开仓库。"), "warning").ConfigureAwait(false);
             return;
         }
         if (player.Closed || player.LeavingArea || player.PlayerLife == 0) return;
@@ -985,23 +1010,24 @@ public sealed class ExpandedCurrenciesMod : IMod, IDisposable
 
     async Task<(long Taken, string? Error)> TakeAsync(Player player, string metadataId, int requested)
     {
-        if (!player.StashOpen) return (0, "Open your stash first.");
-        if (player.Closed || player.LeavingArea || player.PlayerLife == 0) return (0, "Cannot access stash right now.");
+        if (!player.StashOpen) return (0, T(player, "Open your stash first.", "请先打开仓库。"));
+        if (player.Closed || player.LeavingArea || player.PlayerLife == 0) return (0, T(player, "Cannot access stash right now.", "当前无法访问仓库。"));
         var catalog = Game.ItemsFor(player);
         EnsureCatalog(catalog);
         if (catalog.Find(metadataId) is not { Supported: true } baseType)
-            return (0, $"Unknown currency '{metadataId}'.");
+            return (0, T(player, $"Unknown currency '{metadataId}'.", $"未知通货“{metadataId}”。"));
 
         var stash = Game.PersonalStashOf(player);
         var items = Game.ItemsOf(player);
         int maxPerStack = Math.Clamp(baseType.MaxStack > 0 ? baseType.MaxStack : 1, 1, ushort.MaxValue);
         int want = requested <= 0 ? Math.Min(maxPerStack, 20) : requested;
+        bool zh = IsZh(player);
 
         var (placedTotal, error, goneList, addedList) = Saves.Atomically(() =>
         {
             var counts = ReadCounts(stash);
             long have = counts.GetValueOrDefault(baseType.Id);
-            if (have <= 0) return (0L, $"None stored for {baseType.Name}.", (List<uint>?)null, (List<InventoryItem>?)null);
+            if (have <= 0) return (0L, zh ? $"库存中没有 {baseType.Name}。" : $"None stored for {baseType.Name}.", (List<uint>?)null, (List<InventoryItem>?)null);
 
             long toTake = Math.Min(have, Math.Min(want, maxPerStack));
             if (toTake <= 0) return (0L, (string?)null, (List<uint>?)null, (List<InventoryItem>?)null);
@@ -1041,7 +1067,7 @@ public sealed class ExpandedCurrenciesMod : IMod, IDisposable
             }
 
             if (placed <= 0)
-                return (0L, "Your inventory is full.", (List<uint>?)null, (List<InventoryItem>?)null);
+                return (0L, zh ? "背包已满。" : "Your inventory is full.", (List<uint>?)null, (List<InventoryItem>?)null);
 
             ApplyCountDeltasInTx(stash, new Dictionary<string, long>(1, StringComparer.OrdinalIgnoreCase) { [baseType.Id] = -placed }, rejectUnderflow: true);
             return (placed, (string?)null, gone, added);
@@ -1079,7 +1105,7 @@ public sealed class ExpandedCurrenciesMod : IMod, IDisposable
             case "deposit":
             {
                 var (_, _, msg) = await DepositAllAsync(player).ConfigureAwait(false);
-                await _bridge.SendToastAsync(channel, "Expanded Currencies", msg).ConfigureAwait(false);
+                await _bridge.SendToastAsync(channel, ModTitle(player), msg).ConfigureAwait(false);
                 break;
             }
             case "take":
@@ -1087,7 +1113,7 @@ public sealed class ExpandedCurrenciesMod : IMod, IDisposable
                 {
                     var (_, err) = await TakeAsync(player, req.Id, req.Count).ConfigureAwait(false);
                     if (err is not null)
-                        await _bridge.SendToastAsync(channel, "Expanded Currencies", err, "warning").ConfigureAwait(false);
+                        await _bridge.SendToastAsync(channel, ModTitle(player), err, "warning").ConfigureAwait(false);
                 }
                 break;
             case "put":
@@ -1156,15 +1182,15 @@ public sealed class ExpandedCurrenciesMod : IMod, IDisposable
 
         long rev = Interlocked.Read(ref _stateVersion);
         string toggleKeybind = (_choices.Keybinds?.Toggle ?? "").Trim();
-        await _bridge.SendCountsUpdateAsync(channel, rev, snap.CatalogVersion, storedKinds, totalUnits, counts, extraSlots, toggleKeybind).ConfigureAwait(false);
+        await _bridge.SendCountsUpdateAsync(channel, rev, snap.CatalogVersion, storedKinds, totalUnits, counts, extraSlots, toggleKeybind, ActiveLang(player)).ConfigureAwait(false);
     }
 
     async Task NotifyPlayerAsync(Player player, string message, string severity = "info")
     {
         if (_bridge.HasPlugin(player))
-            await _bridge.SendToastAsync(Client.For(player), "Expanded Currencies", message, severity).ConfigureAwait(false);
+            await _bridge.SendToastAsync(Client.For(player), ModTitle(player), message, severity).ConfigureAwait(false);
         else
-            await Program.PlayerOf(player).Tell($"Expanded Currencies: {message}").ConfigureAwait(false);
+            await Program.PlayerOf(player).Tell(T(player, $"Expanded Currencies: {message}", $"扩展通货仓库：{message}")).ConfigureAwait(false);
     }
 
     // ---- Graceful chat fallback (/ec) for players without LECE ----
@@ -1178,6 +1204,28 @@ public sealed class ExpandedCurrenciesMod : IMod, IDisposable
         string sub = args.Length > 0 ? args[0].ToLowerInvariant() : "status";
         switch (sub)
         {
+            case "lang":
+            case "language":
+            {
+                string charKey = player.Character.Name ?? "";
+                if (args.Length >= 2)
+                {
+                    string raw = args[1].Trim().ToLowerInvariant();
+                    if (raw is not ("en" or "en-us" or "en-gb" or "english" or "zh" or "zh-cn" or "zh-hans" or "cn" or "chinese"))
+                    {
+                        await tell.Tell(T(player, "Usage: /ec lang [en|zh]", "用法：/ec lang [en|zh]")).ConfigureAwait(false);
+                        break;
+                    }
+                    _langOverride[charKey] = NormalizeLanguageChoice(raw);
+                    await PushCountsIfReadyAsync(player).ConfigureAwait(false);
+                }
+                string active = ActiveLang(player);
+                await tell.Tell(active == "zh"
+                    ? "扩展通货仓库语言：简体中文（zh）。可用 /ec lang [en|zh] 切换。"
+                    : "Expanded Currencies language: English (en). Switch with /ec lang [en|zh].").ConfigureAwait(false);
+                break;
+            }
+
             case "status":
             {
                 var counts = ReadCounts(Game.PersonalStashOf(player));
@@ -1187,14 +1235,16 @@ public sealed class ExpandedCurrenciesMod : IMod, IDisposable
                 {
                     if (v > 0) { kinds++; units += v; }
                 }
-                await tell.Tell($"Expanded Currencies: {kinds} / {snap.Slots.Count} kinds stored ({units:N0} total). Commands: /ec deposit | /ec list [filter] | /ec take <name> [count|stack] | /ec catalog [filter]").ConfigureAwait(false);
+                await tell.Tell(T(player,
+                    $"Expanded Currencies: {kinds} / {snap.Slots.Count} kinds stored ({units:N0} total). Commands: /ec lang [en|zh] | /ec deposit | /ec list [filter] | /ec take <name> [count|stack] | /ec catalog [filter]",
+                    $"扩展通货仓库：已存 {kinds} / {snap.Slots.Count} 种（共 {units:N0} 个）。命令：/ec lang [en|zh] | /ec deposit | /ec list [筛选] | /ec take <名称> [数量|stack] | /ec catalog [筛选]")).ConfigureAwait(false);
                 break;
             }
 
             case "deposit":
             {
                 var (_, _, msg) = await DepositAllAsync(player).ConfigureAwait(false);
-                await tell.Tell($"Expanded Currencies: {msg}").ConfigureAwait(false);
+                await tell.Tell(T(player, $"Expanded Currencies: {msg}", $"扩展通货仓库：{msg}")).ConfigureAwait(false);
                 break;
             }
 
@@ -1208,25 +1258,29 @@ public sealed class ExpandedCurrenciesMod : IMod, IDisposable
                     if (count <= 0) continue;
                     string name = snap.ById.TryGetValue(id, out var s) ? s.Name : (catalog.Find(id)?.Name ?? id);
                     string cat = s?.Category ?? "Stored";
+                    string catDisp = LocalizeCategory(player, cat);
                     if (!string.IsNullOrEmpty(filter)
                         && !name.Contains(filter, StringComparison.OrdinalIgnoreCase)
                         && !cat.Contains(filter, StringComparison.OrdinalIgnoreCase)
+                        && !catDisp.Contains(filter, StringComparison.OrdinalIgnoreCase)
                         && !id.Contains(filter, StringComparison.OrdinalIgnoreCase))
                         continue;
-                    lines.Add($"  {name}: {count:N0} ({cat})");
+                    lines.Add($"  {name}: {count:N0} ({catDisp})");
                 }
                 if (lines.Count == 0)
                 {
                     await tell.Tell(string.IsNullOrEmpty(filter)
-                        ? "Expanded Currencies: nothing stored yet."
-                        : $"Expanded Currencies: no stored currencies match '{filter}'.").ConfigureAwait(false);
+                        ? T(player, "Expanded Currencies: nothing stored yet.", "扩展通货仓库：目前还没有存入任何通货。")
+                        : T(player, $"Expanded Currencies: no stored currencies match '{filter}'.", $"扩展通货仓库：库存中没有匹配“{filter}”的通货。")).ConfigureAwait(false);
                     break;
                 }
-                await tell.Tell($"Expanded Currencies ({lines.Count} matching):").ConfigureAwait(false);
+                await tell.Tell(T(player, $"Expanded Currencies ({lines.Count} matching):", $"扩展通货仓库（匹配 {lines.Count} 项）：")).ConfigureAwait(false);
                 foreach (string line in lines.Take(25))
                     await tell.Tell(line).ConfigureAwait(false);
                 if (lines.Count > 25)
-                    await tell.Tell($"  ... and {lines.Count - 25} more (refine with /ec list <filter>).").ConfigureAwait(false);
+                    await tell.Tell(T(player,
+                        $"  ... and {lines.Count - 25} more (refine with /ec list <filter>).",
+                        $"  ……还有 {lines.Count - 25} 项（可使用 /ec list <筛选> 进一步过滤）。")).ConfigureAwait(false);
                 break;
             }
 
@@ -1236,17 +1290,22 @@ public sealed class ExpandedCurrenciesMod : IMod, IDisposable
                 var matches = snap.Slots
                     .Where(s => string.IsNullOrEmpty(filter)
                         || s.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)
-                        || s.Category.Contains(filter, StringComparison.OrdinalIgnoreCase))
+                        || s.Category.Contains(filter, StringComparison.OrdinalIgnoreCase)
+                        || LocalizeCategory(player, s.Category).Contains(filter, StringComparison.OrdinalIgnoreCase))
                     .Take(20)
                     .ToList();
                 if (matches.Count == 0)
                 {
-                    await tell.Tell($"Expanded Currencies: no catalog entries match '{filter}'.").ConfigureAwait(false);
+                    await tell.Tell(T(player,
+                        $"Expanded Currencies: no catalog entries match '{filter}'.",
+                        $"扩展通货仓库：目录中没有匹配“{filter}”的条目。")).ConfigureAwait(false);
                     break;
                 }
-                await tell.Tell($"Expanded Currencies catalog ({matches.Count} shown of {snap.Slots.Count}):").ConfigureAwait(false);
+                await tell.Tell(T(player,
+                    $"Expanded Currencies catalog ({matches.Count} shown of {snap.Slots.Count}):",
+                    $"扩展通货仓库目录（显示 {matches.Count} / {snap.Slots.Count} 项）：")).ConfigureAwait(false);
                 foreach (var s in matches)
-                    await tell.Tell($"  {s.Name} [{s.Category}]").ConfigureAwait(false);
+                    await tell.Tell($"  {s.Name} [{LocalizeCategory(player, s.Category)}]").ConfigureAwait(false);
                 break;
             }
 
@@ -1254,7 +1313,7 @@ public sealed class ExpandedCurrenciesMod : IMod, IDisposable
             {
                 if (args.Length < 2)
                 {
-                    await tell.Tell("Usage: /ec take <name> [count|stack]").ConfigureAwait(false);
+                    await tell.Tell(T(player, "Usage: /ec take <name> [count|stack]", "用法：/ec take <名称> [数量|stack]")).ConfigureAwait(false);
                     break;
                 }
                 int count = 1;
@@ -1278,22 +1337,28 @@ public sealed class ExpandedCurrenciesMod : IMod, IDisposable
                 string? targetId = ResolveStoredId(query, counts, catalog, snap);
                 if (targetId is null)
                 {
-                    await tell.Tell($"Expanded Currencies: no stored currency matches '{query}'.").ConfigureAwait(false);
+                    await tell.Tell(T(player,
+                        $"Expanded Currencies: no stored currency matches '{query}'.",
+                        $"扩展通货仓库：库存中没有匹配“{query}”的通货。")).ConfigureAwait(false);
                     break;
                 }
                 var (taken, err) = await TakeAsync(player, targetId, count).ConfigureAwait(false);
                 if (err is not null)
-                    await tell.Tell($"Expanded Currencies: {err}").ConfigureAwait(false);
+                    await tell.Tell(T(player, $"Expanded Currencies: {err}", $"扩展通货仓库：{err}")).ConfigureAwait(false);
                 else
                 {
                     string name = snap.ById.TryGetValue(targetId, out var s) ? s.Name : (catalog.Find(targetId)?.Name ?? targetId);
-                    await tell.Tell($"Expanded Currencies: withdrew {taken}x {name}.").ConfigureAwait(false);
+                    await tell.Tell(T(player,
+                        $"Expanded Currencies: withdrew {taken}x {name}.",
+                        $"扩展通货仓库：已取出 {taken}× {name}。")).ConfigureAwait(false);
                 }
                 break;
             }
 
             default:
-                await tell.Tell("Usage: /ec [status | deposit | list [filter] | take <name> [count|stack] | catalog [filter]]").ConfigureAwait(false);
+                await tell.Tell(T(player,
+                    "Usage: /ec [status | lang [en|zh] | deposit | list [filter] | take <name> [count|stack] | catalog [filter]]",
+                    "用法：/ec [status | lang [en|zh] | deposit | list [筛选] | take <名称> [数量|stack] | catalog [筛选]]")).ConfigureAwait(false);
                 break;
         }
     }
