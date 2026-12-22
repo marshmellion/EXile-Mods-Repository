@@ -66,6 +66,7 @@ public sealed class AtlasExpansionClientMod : IClientMod
     ILabel? _hintLabel;
     readonly ILabel?[] _selLineLabels = new ILabel?[MaxInspectorLines];
     string? _lastSyncedToggleKey;
+    string _lang = "en";
     float _canvasW, _canvasH, _baseMidX, _baseMidY;
     float _baseScaleX = BaseScaleX, _baseScaleY = BaseScaleY;
     float _posScaleX = 1f, _posScaleY = 1f;
@@ -128,6 +129,7 @@ public sealed class AtlasExpansionClientMod : IClientMod
         public string[] HubLines { get; set; } = [];
         public string Toast { get; set; } = "";
         public string? ToggleKeybind { get; set; }
+        public string? Lang { get; set; }
     }
 
     sealed class BranchDefMsg
@@ -161,6 +163,7 @@ public sealed class AtlasExpansionClientMod : IClientMod
         _ctx = context;
         _unloading = false;
         _lastSyncedToggleKey = null;
+        _lang = AtlasExpansionUiText.ReadInitialLang(context.ModDirectory);
         var game = context.Game;
 
         // Subscribe to server state pushes on our native INetChannel ("atlasexpansion")
@@ -172,7 +175,7 @@ public sealed class AtlasExpansionClientMod : IClientMod
         {
             context.TrackDisposable(game.Input.Keybinds.Register(
                 "atlasexpansion.toggle",
-                "Atlas Tree Expansion: Open / Close",
+                AtlasExpansionUiText.KeybindToggle(_lang),
                 chord,
                 ToggleTreeWindow,
                 allowWhenTextInputFocused: false,
@@ -226,17 +229,25 @@ public sealed class AtlasExpansionClientMod : IClientMod
 
     void OnTreeSummary(TreeSummaryMsg msg)
     {
+        string sig;
+        string lang;
         lock (_stateLock)
         {
             _summary = msg;
+            if (!string.IsNullOrWhiteSpace(msg.Lang))
+                _lang = AtlasExpansionUiText.Normalize(msg.Lang, _lang);
+            lang = _lang;
+            sig = ComputeBranchSignatureLocked();
         }
+        if (!string.Equals(sig, _builtBranchSignature, StringComparison.Ordinal))
+            _dirtyBranches = true;
         _dirtyState = true;
         _dirtyScreen = true;
         if (_ctx is { } ctx)
         {
             if (!string.IsNullOrWhiteSpace(msg.Toast))
             {
-                try { ctx.Game.Toasts.Show("Atlas Expansion", msg.Toast, ToastSeverity.Info, TimeSpan.FromSeconds(4)); }
+                try { ctx.Game.Toasts.Show(AtlasExpansionUiText.ToastTitle(lang), msg.Toast, ToastSeverity.Info, TimeSpan.FromSeconds(4)); }
                 catch { }
             }
             string? toggleKeybind = msg.ToggleKeybind;
@@ -293,12 +304,14 @@ public sealed class AtlasExpansionClientMod : IClientMod
 
     string ComputeBranchSignatureLocked()
     {
-        var sb = new StringBuilder(128);
+        var sb = new StringBuilder(192);
+        sb.Append(_lang).Append('|').Append(_summary.HubName).Append('|');
         foreach (string id in _branches.Keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase))
         {
-            sb.Append(id).Append(':');
-            foreach (var n in _branches[id].Nodes)
-                sb.Append(n.Id).Append(',');
+            var b = _branches[id];
+            sb.Append(id).Append('=').Append(b.Name).Append(':');
+            foreach (var n in b.Nodes)
+                sb.Append(n.Id).Append('=').Append(n.Name).Append(',');
             sb.Append(';');
         }
         return sb.ToString();
@@ -592,7 +605,7 @@ public sealed class AtlasExpansionClientMod : IClientMod
                     		id = btn;
                     		location = 0, 0;
                     		size = {bw}, {bh};
-                    		text = "Atlas Expansion";
+                    		text = "{Clean(AtlasExpansionUiText.HudButton(_lang, 0))}";
                     	end
                     end
 
@@ -639,8 +652,13 @@ public sealed class AtlasExpansionClientMod : IClientMod
             if (_hudBtnFace is { } face)
             {
                 int avail;
-                lock (_stateLock) avail = _summary.AvailablePoints;
-                string label = avail > 0 ? $"Atlas+ ({avail} pts)" : "Atlas Expansion";
+                string lang;
+                lock (_stateLock)
+                {
+                    avail = _summary.AvailablePoints;
+                    lang = _lang;
+                }
+                string label = AtlasExpansionUiText.HudButton(lang, avail);
                 if (face.Text != label) face.Text = label;
             }
             if (!hw.Visible) hw.Visible = true;
@@ -683,10 +701,12 @@ public sealed class AtlasExpansionClientMod : IClientMod
         TreeSummaryMsg summary;
         List<BranchDefMsg> branches;
         string branchSig;
+        string lang;
         lock (_stateLock)
         {
             summary = _summary;
             branches = [.. _branches.Values];
+            lang = _lang;
             branchSig = ComputeBranchSignatureLocked();
         }
         _builtBranchSignature = branchSig;
@@ -695,16 +715,16 @@ public sealed class AtlasExpansionClientMod : IClientMod
         var hub = new NodeDefMsg
         {
             Id = "atlas_core",
-            Name = string.IsNullOrWhiteSpace(summary.HubName) ? "Atlas Nexus" : summary.HubName,
+            Name = string.IsNullOrWhiteSpace(summary.HubName) ? AtlasExpansionUiText.DefaultHubName(lang) : summary.HubName,
             Kind = 0,
             Cost = 0,
             X = 0f,
             Y = 0f,
             Links = [],
-            Lines = summary.HubLines.Length > 0 ? summary.HubLines : ["The center of the Expanded Atlas.", "Branches radiate outward from here."],
+            Lines = summary.HubLines.Length > 0 ? summary.HubLines : AtlasExpansionUiText.DefaultHubLines(lang),
             Accent = "D4AF37",
         };
-        allNodes[hub.Id] = (hub, "Core");
+        allNodes[hub.Id] = (hub, AtlasExpansionUiText.CoreBranchName(lang));
         foreach (var b in branches)
             foreach (var n in b.Nodes)
                 allNodes[n.Id] = (n, b.Name);
@@ -782,7 +802,7 @@ public sealed class AtlasExpansionClientMod : IClientMod
         sb.AppendLine("\t\t\tfont = Fonts.LargeSC;");
         sb.AppendLine("\t\t\tforeground_colour = rgb( 238, 202, 130 );");
         sb.AppendLine("\t\t\toutline_colour = rgb( 0, 0, 0 );");
-        sb.AppendLine("\t\t\ttext = \"ATLAS TREE EXPANSION\";");
+        sb.AppendLine($"\t\t\ttext = \"{Clean(AtlasExpansionUiText.WindowTitle(lang))}\";");
         sb.AppendLine("\t\tend");
         sb.AppendLine();
         float statsW = MathF.Max(800f, headerW - 720f);
@@ -799,11 +819,11 @@ public sealed class AtlasExpansionClientMod : IClientMod
         sb.AppendLine("\t\tend");
         sb.AppendLine();
 
-        AppendButton(sb, "ae_btn_mode", headerW - 686f, 28f, 290f, 48f, "Mode: ALLOCATE",
+        AppendButton(sb, "ae_btn_mode", headerW - 686f, 28f, 290f, 48f, AtlasExpansionUiText.ModeButton(lang, _refundMode),
             "argb( 240, 28, 44, 34 )", "rgb( 148, 188, 132 )");
-        AppendButton(sb, "ae_btn_refund_all", headerW - 382f, 28f, 218f, 48f, "Refund All",
+        AppendButton(sb, "ae_btn_refund_all", headerW - 382f, 28f, 218f, 48f, AtlasExpansionUiText.RefundAllButton(lang, _refundAllArmed),
             "argb( 240, 44, 22, 18 )", "rgb( 172, 98, 72 )");
-        AppendButton(sb, "ae_btn_close", headerW - 150f, 28f, 130f, 48f, "Close",
+        AppendButton(sb, "ae_btn_close", headerW - 150f, 28f, 130f, 48f, AtlasExpansionUiText.CloseButton(lang),
             "argb( 240, 38, 28, 22 )", "rgb( 182, 140, 80 )");
         sb.AppendLine("\tend");
         sb.AppendLine();
@@ -866,8 +886,8 @@ public sealed class AtlasExpansionClientMod : IClientMod
         foreach (var (node, branchName) in allNodes.Values)
         {
             float sz = NodeMedallionSize(node.Kind);
-            string plateText = node.Cost > 1 ? Clean($"{node.Name} ({node.Cost} pts)") : Clean(node.Name);
-            float plateW = MathF.Round(Math.Clamp(plateText.Length * 10.6f + 20f, 108f, 286f));
+            string plateText = Clean(AtlasExpansionUiText.NodePlateText(lang, node.Name, node.Cost));
+            float plateW = AtlasExpansionUiText.EstimatePlateWidth(plateText, lang);
             const float plateH = 26f;
             float wrapW = MathF.Max(sz + 14f, plateW);
             float wrapH = sz + 14f + plateH;
@@ -929,7 +949,7 @@ public sealed class AtlasExpansionClientMod : IClientMod
             // Medallion clickable button
             string btnBg = node.Kind == 0 ? "argb( 245, 58, 42, 16 )" : "argb( 236, 22, 20, 28 )";
             string btnBorder = node.Kind == 0 ? "rgb( 245, 206, 98 )" : "rgb( 98, 92, 108 )";
-            AppendButton(sb, $"ae_node_{node.Id}", medX + 3f, medY + 3f, sz - 6f, sz - 6f, NodeBadge(node, false), btnBg, btnBorder, indent: "\t\t\t");
+            AppendButton(sb, $"ae_node_{node.Id}", medX + 3f, medY + 3f, sz - 6f, sz - 6f, NodeBadge(lang, node, false), btnBg, btnBorder, indent: "\t\t\t");
 
             // Nameplate pill directly below medallion
             sb.AppendLine("\t\t\tbegin Frame");
@@ -966,7 +986,7 @@ public sealed class AtlasExpansionClientMod : IClientMod
         sb.AppendLine("\t\t\tfont = Fonts.Normal;");
         sb.AppendLine("\t\t\tforeground_colour = rgb( 150, 144, 136 );");
         sb.AppendLine("\t\t\toutline_colour = rgb( 0, 0, 0 );");
-        sb.AppendLine($"\t\t\ttext = \"{Clean(BuildHintText())}\";");
+        sb.AppendLine($"\t\t\ttext = \"{Clean(BuildHintText(lang))}\";");
         sb.AppendLine("\t\tend");
 
         // Zoom + Pan toolbar cleanly aligned in bottom-right of canvas
@@ -974,7 +994,7 @@ public sealed class AtlasExpansionClientMod : IClientMod
         AppendButton(sb, "ae_zoom_out", canvasW - 498f, tbY, 40f, 36f, "-", "argb( 230, 24, 20, 18 )", "rgb( 132, 102, 62 )", indent: "\t\t");
         AppendButton(sb, "ae_zoom_reset", canvasW - 452f, tbY, 74f, 36f, "100%", "argb( 230, 24, 20, 18 )", "rgb( 132, 102, 62 )", indent: "\t\t");
         AppendButton(sb, "ae_zoom_in", canvasW - 372f, tbY, 40f, 36f, "+", "argb( 230, 24, 20, 18 )", "rgb( 132, 102, 62 )", indent: "\t\t");
-        AppendButton(sb, "ae_pan_center", canvasW - 314f, tbY, 96f, 36f, "Center", "argb( 230, 24, 20, 18 )", "rgb( 132, 102, 62 )", indent: "\t\t");
+        AppendButton(sb, "ae_pan_center", canvasW - 314f, tbY, 96f, 36f, AtlasExpansionUiText.CenterButton(lang), "argb( 230, 24, 20, 18 )", "rgb( 132, 102, 62 )", indent: "\t\t");
         AppendButton(sb, "ae_pan_left", canvasW - 206f, tbY, 44f, 36f, "<", "argb( 230, 24, 20, 18 )", "rgb( 132, 102, 62 )", indent: "\t\t");
         AppendButton(sb, "ae_pan_up", canvasW - 156f, tbY, 44f, 36f, "^", "argb( 230, 24, 20, 18 )", "rgb( 132, 102, 62 )", indent: "\t\t");
         AppendButton(sb, "ae_pan_down", canvasW - 106f, tbY, 44f, 36f, "v", "argb( 230, 24, 20, 18 )", "rgb( 132, 102, 62 )", indent: "\t\t");
@@ -1173,12 +1193,10 @@ public sealed class AtlasExpansionClientMod : IClientMod
     bool IsReachable(string id, HashSet<string> allocated) =>
         _adj.TryGetValue(id, out var nbrs) && nbrs.Any(allocated.Contains);
 
-    string BuildHintText()
+    string BuildHintText(string lang)
     {
         KeyChord? chord = _ctx?.Game.Input.Keybinds.GetBinding("atlasexpansion.toggle");
-        return chord is { IsEmpty: false } active
-            ? $"Click any node to Allocate / Inspect  |  Hover for full tooltip  |  {active} to toggle"
-            : "Click any node to Allocate / Inspect  |  Hover for full tooltip";
+        return AtlasExpansionUiText.HintText(lang, chord is { IsEmpty: false } active ? active.ToString() : null);
     }
 
     void RefreshTreeStateInPlace()
@@ -1186,28 +1204,36 @@ public sealed class AtlasExpansionClientMod : IClientMod
         if (_treeWin is not { IsOpen: true }) return;
 
         TreeSummaryMsg summary;
-        lock (_stateLock) summary = _summary;
+        string lang;
+        lock (_stateLock)
+        {
+            summary = _summary;
+            lang = _lang;
+        }
         var allocated = GetAllocatedSet(summary);
 
         if (_hintLabel is { } hl)
         {
-            string hintText = BuildHintText();
+            string hintText = BuildHintText(lang);
             if (hl.Text != hintText) hl.Text = hintText;
         }
 
         if (_statsLabel is { } sl)
         {
-            string statusText = Clean($"{summary.PresetName}   |   Available Atlas Points: {summary.AvailablePoints}   |   Expansion Spent: {summary.ExpansionSpent}   |   Orbs of Unmaking: {summary.RespecPoints}");
+            string presetName = string.IsNullOrWhiteSpace(summary.PresetName)
+                ? AtlasExpansionUiText.DefaultPresetName(lang, summary.Preset)
+                : summary.PresetName;
+            string statusText = Clean(AtlasExpansionUiText.StatsLine(lang, presetName, summary.AvailablePoints, summary.ExpansionSpent, summary.RespecPoints));
             if (sl.Text != statusText) sl.Text = statusText;
         }
         if (_modeBtn is { } mb)
         {
-            string modeLabel = _refundMode ? "Mode: REFUND (-1 Unmaking)" : "Mode: ALLOCATE";
+            string modeLabel = AtlasExpansionUiText.ModeButton(lang, _refundMode);
             if (mb.Text != modeLabel) mb.Text = modeLabel;
         }
         if (_refundAllBtn is { } rb)
         {
-            string refLabel = _refundAllArmed ? "Confirm Refund All?" : "Refund All";
+            string refLabel = AtlasExpansionUiText.RefundAllButton(lang, _refundAllArmed);
             if (rb.Text != refLabel) rb.Text = refLabel;
         }
 
@@ -1235,7 +1261,7 @@ public sealed class AtlasExpansionClientMod : IClientMod
             if (nv.ReachRing is { } rr && rr.Visible != isReach) rr.Visible = isReach;
             if (nv.Button is { } btn)
             {
-                string badge = NodeBadge(nv.Node, isAlloc);
+                string badge = NodeBadge(lang, nv.Node, isAlloc);
                 if (btn.Text != badge) btn.Text = badge;
             }
         }
@@ -1246,11 +1272,8 @@ public sealed class AtlasExpansionClientMod : IClientMod
             var sel = selView.Node;
             bool selAlloc = allocated.Contains(sel.Id);
             bool selReach = !selAlloc && IsReachable(sel.Id, allocated);
-            string selKindName = sel.Kind switch { 0 => "Hub", 2 => "Notable", 3 => "Keystone", _ => "Passive" };
-            string selStatus = sel.Kind == 0 ? "Origin"
-                : selAlloc ? (_refundMode ? "Allocated - Click to REFUND (-1 Orb of Unmaking)" : "Allocated")
-                : selReach ? (summary.AvailablePoints >= sel.Cost ? $"Available - Click to ALLOCATE (-{sel.Cost} pt{(sel.Cost == 1 ? "" : "s")})" : $"Need {sel.Cost} Atlas Passive Points (have {summary.AvailablePoints})")
-                : "Locked - Allocate a connected node first";
+            string selKindName = AtlasExpansionUiText.InspectorKind(lang, sel.Kind);
+            string selStatus = AtlasExpansionUiText.InspectorStatus(lang, sel.Kind, sel.Cost, selAlloc, selReach, _refundMode, summary.AvailablePoints);
 
             if (_selHeaderLabel is { } sh)
             {
@@ -1373,33 +1396,30 @@ public sealed class AtlasExpansionClientMod : IClientMod
             return TooltipContent.FromLines(nodeId, [], ItemRarity.Normal);
 
         TreeSummaryMsg summary;
-        lock (_stateLock) summary = _summary;
+        string lang;
+        lock (_stateLock)
+        {
+            summary = _summary;
+            lang = _lang;
+        }
         var allocated = GetAllocatedSet(summary);
         bool reachable = IsReachable(nodeId, allocated);
-        return BuildNodeTooltip(nv.Node, nv.BranchName, allocated, summary, reachable);
+        return BuildNodeTooltip(lang, nv.Node, nv.BranchName, allocated, summary, reachable);
     }
 
-    TooltipContent BuildNodeTooltip(NodeDefMsg node, string branchName, HashSet<string> allocated, TreeSummaryMsg summary, bool reachable)
+    TooltipContent BuildNodeTooltip(string lang, NodeDefMsg node, string branchName, HashSet<string> allocated, TreeSummaryMsg summary, bool reachable)
     {
         bool isAlloc = allocated.Contains(node.Id);
-        string kindName = node.Kind switch { 0 => "Atlas Hub", 2 => "Notable", 3 => "Keystone", _ => "Small Passive" };
+        string kindName = AtlasExpansionUiText.TooltipKind(lang, node.Kind);
         var lines = new List<TooltipLine>
         {
-            new($"{branchName} — {kindName}  |  Cost: {node.Cost} Atlas Passive Point{(node.Cost == 1 ? "" : "s")}", "#D8B878"),
+            new(AtlasExpansionUiText.TooltipHeader(lang, branchName, kindName, node.Cost), "#D8B878"),
         };
         foreach (string line in node.Lines)
             lines.Add(new TooltipLine(line, "#AACCFF"));
 
-        if (node.Kind == 0)
-            lines.Add(new TooltipLine("Always allocated (center hub).", "#D4AF37"));
-        else if (isAlloc)
-            lines.Add(new TooltipLine(_refundMode ? "Click to Refund (-1 Orb of Unmaking)" : "Allocated (switch to Refund mode to unallocate)", "#80E080"));
-        else if (reachable && summary.AvailablePoints >= node.Cost)
-            lines.Add(new TooltipLine($"Click to Allocate (-{node.Cost} Atlas Passive Point{(node.Cost == 1 ? "" : "s")})", "#FFD86B"));
-        else if (reachable)
-            lines.Add(new TooltipLine($"Need {node.Cost} Atlas Passive Points (have {summary.AvailablePoints})", "#FF7070"));
-        else
-            lines.Add(new TooltipLine("Locked — allocate a connected passive first.", "#A0A0A8"));
+        var (footerText, footerHex) = AtlasExpansionUiText.TooltipFooter(lang, node.Kind, node.Cost, isAlloc, reachable, _refundMode, summary.AvailablePoints);
+        lines.Add(new TooltipLine(footerText, footerHex));
 
         ItemRarity rarity = node.Kind switch
         {
@@ -1419,18 +1439,8 @@ public sealed class AtlasExpansionClientMod : IClientMod
         _ => 52f, // Small Passive
     };
 
-    static string NodeBadge(NodeDefMsg node, bool isAlloc)
-    {
-        if (node.Kind == 0) return "HUB";
-        if (node.Kind == 3) return isAlloc ? "KEY*" : $"{node.Cost} PT";
-        if (node.Kind == 2) return isAlloc ? "[*]" : (node.Cost > 1 ? $"{node.Cost} PT" : "+");
-        if (isAlloc) return "*";
-        string n = node.Name ?? "";
-        if (n.EndsWith(" III", StringComparison.Ordinal)) return "III";
-        if (n.EndsWith(" II", StringComparison.Ordinal)) return "II";
-        if (n.EndsWith(" I", StringComparison.Ordinal)) return "I";
-        return node.Cost > 1 ? $"{node.Cost}" : "+";
-    }
+    static string NodeBadge(string lang, NodeDefMsg node, bool isAlloc) =>
+        AtlasExpansionUiText.NodeBadge(lang, node.Kind, node.Cost, node.Name, isAlloc);
 
     static void AppendButton(StringBuilder sb, string id, float x, float y, float w, float h, string text, string bg, string border, string indent = "\t\t")
     {

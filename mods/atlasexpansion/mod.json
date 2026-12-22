@@ -52,6 +52,11 @@
       "category": "General"
     },
     {
+      "command": "/atlasexp lang [en|zh]",
+      "description": "Show or switch Atlas Tree Expansion display language (English or Simplified Chinese) for chat messages and LECE in-game UI.",
+      "category": "General"
+    },
+    {
       "command": "/atlasexp alloc <node_id>",
       "description": "Allocate a reachable expansion node on the active Atlas preset (alias: /atlasexp allocate <node_id>).",
       "category": "Tree"
