@@ -111,7 +111,11 @@ public sealed class QolClientMod : IClientMod
     bool _showGems, _harvestDismissed;
     int _gemPage, _harvestPage, _harvestPick = -1;
     readonly List<(string Args, string Label)> _crafts = [];
+    string _craftsLang = "";
+    string _initialLang = "en";
     string[] _gemLines = [];
+
+    string ActiveLang(State st) => QolUiText.Normalize(st.Lang, _initialLang);
 
     public void Load(IClientContext context)
     {
@@ -121,26 +125,28 @@ public sealed class QolClientMod : IClientMod
         _sentWantCrafts = false;
         _shiftHeld = false;
         _latestState = State.None;
+        _craftsLang = "";
         _lastSyncedKeys.Clear();
         _s = Settings.Read(Path.Combine(context.ModDirectory, "settings.json"), context.Logger);
+        _initialLang = QolUiText.DetectInitialLang(context.ModDirectory);
         IGameServices game = context.Game;
 
         foreach (string name in new[] { "Harvest.ui", "Gems.ui" })
             context.TrackDisposable(game.Files.RegisterVirtualTextFile("Metadata/UI/Mods/Qol/" + name, Resource(name), priority: 50));
 
         Buttons bs = _s.Buttons;
-        _loot = Button("loot", "Loot", "loot", bs.Loot, "Bring the loot your filter shows to your feet", GamePanel.Hud);
-        _idGround = Button("idground", "ID loot", "identifyground", bs.IdentifyGround, "Identify all filter-shown unidentified items on the ground in this area", GamePanel.Hud);
-        _invSort = Button("invsort", "Sort", "sort", bs.InventorySort, "Sort the inventory", GamePanel.Inventory);
-        _invIdentify = Button("invid", "Identify", "identify", bs.InventoryIdentify, "Identify all unidentified items in your inventory", GamePanel.Inventory);
-        _prices = Button("prices", "Prices: on", "prices", bs.Prices, "Price popups on picking up currency: on or off", GamePanel.Hud);
-        _deposit = Button("deposit", "Deposit all", "deposit", bs.Deposit,
+        _loot = Button("loot", QolUiText.Loot(_initialLang), "loot", bs.Loot, "Bring the loot your filter shows to your feet", GamePanel.Hud);
+        _idGround = Button("idground", QolUiText.IdentifyGround(_initialLang), "identifyground", bs.IdentifyGround, "Identify all filter-shown unidentified items on the ground in this area", GamePanel.Hud);
+        _invSort = Button("invsort", QolUiText.InventorySort(_initialLang), "sort", bs.InventorySort, "Sort the inventory", GamePanel.Inventory);
+        _invIdentify = Button("invid", QolUiText.InventoryIdentify(_initialLang), "identify", bs.InventoryIdentify, "Identify all unidentified items in your inventory", GamePanel.Inventory);
+        _prices = Button("prices", QolUiText.Prices(_initialLang, true), "prices", bs.Prices, "Price popups on picking up currency: on or off", GamePanel.Hud);
+        _deposit = Button("deposit", QolUiText.Deposit(_initialLang), "deposit", bs.Deposit,
             "Put the inventory into the stash: special tabs, affinity tabs, tabs named after the item's kind, then this tab", GamePanel.Stash);
-        _sortTab = Button("sorttab", "Sort tab", "sorttab", bs.SortTab, "Sort the normal, premium or quad tab shown", GamePanel.Stash);
-        _idTab = Button("idtab", "ID stash", "identifytab", bs.IdentifyTab, "Identify all unidentified items in the tab shown", GamePanel.Stash);
-        _vendor = Button("vendor", "Vendor tab", "vendor", bs.Vendor, "Sell everything in the tab shown (press twice)", GamePanel.Stash);
-        _maps = Button("maps", "Upgrade maps", "maps", bs.Maps, "Three maps of a tier make one of the next tier", GamePanel.Stash);
-        _openMap = Button("openmap", "Open Map (/open)", "openmap", bs.OpenMap, "Activate the non-Atlas invitation, boss key, or fragment set in the Map Device (/open)", GamePanel.Hud);
+        _sortTab = Button("sorttab", QolUiText.SortTab(_initialLang), "sorttab", bs.SortTab, "Sort the normal, premium or quad tab shown", GamePanel.Stash);
+        _idTab = Button("idtab", QolUiText.IdentifyTab(_initialLang), "identifytab", bs.IdentifyTab, "Identify all unidentified items in the tab shown", GamePanel.Stash);
+        _vendor = Button("vendor", QolUiText.Vendor(_initialLang, false), "vendor", bs.Vendor, "Sell everything in the tab shown (press twice)", GamePanel.Stash);
+        _maps = Button("maps", QolUiText.Maps(_initialLang), "maps", bs.Maps, "Three maps of a tier make one of the next tier", GamePanel.Stash);
+        _openMap = Button("openmap", QolUiText.OpenMapDefault(_initialLang), "openmap", bs.OpenMap, "Activate the non-Atlas invitation, boss key, or fragment set in the Map Device (/open)", GamePanel.Hud);
 
         foreach (var (action, label, _) in KeybindDefs)
         {
@@ -152,7 +158,8 @@ public sealed class QolClientMod : IClientMod
                 chord = KeyChord.None;
             }
             string what = action;
-            context.TrackDisposable(game.Input.Keybinds.Register("qol." + action, label, chord, () => Key(what),
+            string displayLabel = QolUiText.KeybindLabel(_initialLang, action, label);
+            context.TrackDisposable(game.Input.Keybinds.Register("qol." + action, displayLabel, chord, () => Key(what),
                 allowWhenTextInputFocused: false, suppressGameInput: _s.KeysBlockTheGame));
         }
 
@@ -197,6 +204,7 @@ public sealed class QolClientMod : IClientMod
         _gen = 0;
         _freshPaths.Clear();
         _crafts.Clear();
+        _craftsLang = "";
         _ctx = null;
     }
 
@@ -453,7 +461,7 @@ public sealed class QolClientMod : IClientMod
             const string bindId = "qol.poe_portal";
             _portalKeyHandle = ctx.Game.Input.Keybinds.Register(
                 bindId,
-                "QoL: PoE portal keybind (no scroll)",
+                QolUiText.PortalKeybindLabel(ActiveLang(st)),
                 desired,
                 () => { if (_ctx is { Game.Screens.IsInGame: true } && !_unloading) Do("portal"); },
                 allowWhenTextInputFocused: false,
@@ -762,11 +770,12 @@ public sealed class QolClientMod : IClientMod
             }
         }
 
-        Show(_loot, show, sw, hud, stashPanel, stashRect, invPanel, invRect);
-        Show(_idGround, show, sw, hud, stashPanel, stashRect, invPanel, invRect);
-        Show(_prices, show, sw, hud, stashPanel, stashRect, invPanel, invRect, 0, st.Prices ? "Prices: on" : "Prices: off");
-        Show(_invSort, inventory, sw, hud, stashPanel, stashRect, invPanel, invRect);
-        Show(_invIdentify, inventory, sw, hud, stashPanel, stashRect, invPanel, invRect);
+        string lang = ActiveLang(st);
+        Show(_loot, show, sw, hud, stashPanel, stashRect, invPanel, invRect, 0, QolUiText.Loot(lang));
+        Show(_idGround, show, sw, hud, stashPanel, stashRect, invPanel, invRect, 0, QolUiText.IdentifyGround(lang));
+        Show(_prices, show, sw, hud, stashPanel, stashRect, invPanel, invRect, 0, QolUiText.Prices(lang, st.Prices));
+        Show(_invSort, inventory, sw, hud, stashPanel, stashRect, invPanel, invRect, 0, QolUiText.InventorySort(lang));
+        Show(_invIdentify, inventory, sw, hud, stashPanel, stashRect, invPanel, invRect, 0, QolUiText.InventoryIdentify(lang));
         bool canOpenMap = show && st.OpenMap.Length > 0;
         float openMapDx = _openMap is not null && Math.Abs(_openMap.Place.X) < 0.5f ? (sw - _openMap.Place.Width) / 2f : 0f;
         Show(_openMap, canOpenMap, sw, hud, stashPanel, stashRect, invPanel, invRect, openMapDx, st.OpenMap);
@@ -774,11 +783,11 @@ public sealed class QolClientMod : IClientMod
         float gap = _s.Buttons.StashGap;
         var stashRow = new (Btn? Button, bool On, string? Text)[]
         {
-            (_deposit, stash, null),
-            (_sortTab, stash && gridTab, null),
-            (_idTab, stash && idTabEligible, null),
-            (_vendor, stash && gridTab, st.VendorArmed ? "Sell all?" : "Vendor tab"),
-            (_maps, stash && mapTab, null),
+            (_deposit, stash, QolUiText.Deposit(lang)),
+            (_sortTab, stash && gridTab, QolUiText.SortTab(lang)),
+            (_idTab, stash && idTabEligible, QolUiText.IdentifyTab(lang)),
+            (_vendor, stash && gridTab, QolUiText.Vendor(lang, st.VendorArmed)),
+            (_maps, stash && mapTab, QolUiText.Maps(lang)),
         };
         float panelW = stashRect.Width > 100f ? stashRect.Width : 986f;
         float totalRowW = 0;
@@ -988,6 +997,10 @@ public sealed class QolClientMod : IClientMod
             if (w.Find<IButton>("prev_button") is { } pr) pr.Clicked += () => _gemPage = Math.Max(0, _gemPage - 1);
             if (w.Find<IButton>("next_button") is { } nx) nx.Clicked += () => _gemPage++;
         }
+        string lang = ActiveLang(st);
+        if (_gemWindow.Find<ILabel>("title_label") is { } tl) { string t = QolUiText.GemsTitle(lang); if (tl.Text != t) tl.Text = t; }
+        if (_gemWindow.Find<IButton>("prev_button") is { } pb) { string t = QolUiText.Prev(lang); if (pb.Text != t) pb.Text = t; }
+        if (_gemWindow.Find<IButton>("next_button") is { } nb) { string t = QolUiText.Next(lang); if (nb.Text != t) nb.Text = t; }
         int per = Math.Clamp(_s.GemRowsPerPage, 1, GemRows);
         int pages = Math.Max(1, (_gemLines.Length + per - 1) / per);
         _gemPage = Math.Clamp(_gemPage, 0, pages - 1);
@@ -1000,7 +1013,7 @@ public sealed class QolClientMod : IClientMod
                 if (l.Text != t) l.Text = t;
                 if (l.Visible != has) l.Visible = has;
             }
-        if (_gemWindow.Find<ILabel>("page_label") is { } pl) pl.Text = $"Page {_gemPage + 1} of {pages}";
+        if (_gemWindow.Find<ILabel>("page_label") is { } pl) { string t = QolUiText.Page(lang, _gemPage + 1, pages); if (pl.Text != t) pl.Text = t; }
     }
 
     void Harvest(bool show, State st)
@@ -1015,6 +1028,14 @@ public sealed class QolClientMod : IClientMod
             _harvestParentHandle = 0;
             return;
         }
+        string lang = ActiveLang(st);
+        if (_crafts.Count > 0 && !string.Equals(_craftsLang, lang, StringComparison.OrdinalIgnoreCase))
+        {
+            _crafts.Clear();
+            _craftsLang = "";
+            _wantCrafts = true;
+            if (st.Crafts.Length == 0) return;
+        }
         if (_crafts.Count == 0)
         {
             _wantCrafts = true;
@@ -1024,6 +1045,7 @@ public sealed class QolClientMod : IClientMod
                 if (bar > 0) _crafts.Add((line[..bar], line[(bar + 1)..]));
             }
             if (_crafts.Count == 0) return;
+            _craftsLang = lang;
             _wantCrafts = false;
         }
         if (_harvestWindow is not { IsOpen: true })
@@ -1046,6 +1068,10 @@ public sealed class QolClientMod : IClientMod
                     b.Clicked += () => { int at = _harvestPage * Math.Clamp(_s.HarvestRowsPerPage, 1, HarvestRows) + row; if (at < _crafts.Count) _harvestPick = at; };
             }
         }
+        if (_harvestWindow.Find<ILabel>("title_label") is { } htl) { string t = QolUiText.HarvestTitle(lang); if (htl.Text != t) htl.Text = t; }
+        if (_harvestWindow.Find<IButton>("prev_button") is { } hpb) { string t = QolUiText.Prev(lang); if (hpb.Text != t) hpb.Text = t; }
+        if (_harvestWindow.Find<IButton>("next_button") is { } hnb) { string t = QolUiText.Next(lang); if (hnb.Text != t) hnb.Text = t; }
+        if (_harvestWindow.Find<IButton>("craft_button") is { } hcb) { string t = QolUiText.Craft(lang); if (hcb.Text != t) hcb.Text = t; }
         int per = Math.Clamp(_s.HarvestRowsPerPage, 1, HarvestRows);
         int pages = Math.Max(1, (_crafts.Count + per - 1) / per);
         _harvestPage = Math.Clamp(_harvestPage, 0, pages - 1);
@@ -1060,10 +1086,12 @@ public sealed class QolClientMod : IClientMod
                 if (b.Text != t) b.Text = t;
             }
         }
-        if (_harvestWindow.Find<ILabel>("page_label") is { } pl) pl.Text = $"Page {_harvestPage + 1} of {pages}";
+        if (_harvestWindow.Find<ILabel>("page_label") is { } pl) { string t = QolUiText.Page(lang, _harvestPage + 1, pages); if (pl.Text != t) pl.Text = t; }
         if (_harvestWindow.Find<ILabel>("selected_label") is { } sl)
         {
-            string t = _harvestPick >= 0 && _harvestPick < _crafts.Count ? "Picked: " + _crafts[_harvestPick].Label + " (press Craft)" : "Pick a craft, then press Craft.";
+            string t = _harvestPick >= 0 && _harvestPick < _crafts.Count
+                ? QolUiText.HarvestPicked(lang, _crafts[_harvestPick].Label)
+                : QolUiText.HarvestPickHint(lang);
             if (sl.Text != t) sl.Text = t;
         }
     }
@@ -1080,6 +1108,7 @@ public sealed class QolClientMod : IClientMod
     sealed class QolStatePush
     {
         public bool Connected { get; set; }
+        public string? Lang { get; set; }
         public bool Prices { get; set; }
         public bool FreePortalKey { get; set; }
         public bool CollapseTabList { get; set; } = true;
@@ -1096,14 +1125,14 @@ public sealed class QolClientMod : IClientMod
         public Dictionary<string, string>? Keybinds { get; set; }
     }
 
-    sealed record State(bool Connected, bool Prices, bool FreePortalKey, bool CollapseTabList, string TabType, bool VendorArmed, string Message,
+    sealed record State(bool Connected, string Lang, bool Prices, bool FreePortalKey, bool CollapseTabList, string TabType, bool VendorArmed, string Message,
         string Toast, string ToastSound, int ToastId, string Gems, bool Harvest, string Crafts, string OpenMap,
         IReadOnlyDictionary<string, string>? Keybinds)
     {
-        public static readonly State None = new(false, false, false, true, "", false, "", "", "", -1, "", false, "", "", null);
+        public static readonly State None = new(false, "", false, false, true, "", false, "", "", "", -1, "", false, "", "", null);
 
         public static State FromPush(QolStatePush p) => new(
-            p.Connected, p.Prices, p.FreePortalKey, p.CollapseTabList,
+            p.Connected, p.Lang ?? "", p.Prices, p.FreePortalKey, p.CollapseTabList,
             p.TabType ?? "", p.VendorArmed, p.Message ?? "",
             p.Toast ?? "", p.ToastSound ?? "", p.ToastId, p.Gems ?? "",
             p.Harvest, p.Crafts ?? "", p.OpenMap ?? "",

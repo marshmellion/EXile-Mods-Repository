@@ -42,7 +42,7 @@ public sealed partial class QolMod : IMod, IDisposable
         RequirementChoices? Requirements = null, bool HarvestPanel = true, bool Toasts = true, bool ToastSounds = true,
         int ToastSeconds = 7, bool FreePortalKey = true,
         StashOpenChoices? StashOpen = null, RucksackChoices? Rucksack = null,
-        KeybindChoices? Keybinds = null);
+        KeybindChoices? Keybinds = null, string Language = "auto");
 
     Choices _choices = new(new(["Portal Scroll", "Scroll of Wisdom"]), new(), new(), new(["normal", "magic", "rare"]));
     Action<string> _log = _ => { };
@@ -132,6 +132,7 @@ public sealed partial class QolMod : IMod, IDisposable
         string id = mod.Manifest.Id;
         _choices = mod.Settings<Choices>();
         _log = mod.Log;
+        SyncSettingsLabels(mod.Folder);
         LoadPrices();
         GameEvents.AreaTick.Add(id, GameEvents.Always(Tick));
         HookStashOpen(id);
@@ -158,7 +159,7 @@ public sealed partial class QolMod : IMod, IDisposable
                 AppDomain.CurrentDomain.SetData("localexile.qol.toast", null);
         }));
         GameEvents.Command(id, "qol",
-            "/qol deposit | vendor | sort | sorttab | id | idtab | idground | maps | loot | filter | portal | open | recipes | rucksack [deposit|sort|id] [on|off] | autogold [on|off] | autohide [on|off] | autostash [on|off] | prices [on|off] | status (quality of life; LECE panels do the same)",
+            "/qol deposit | vendor | sort | sorttab | id | idtab | idground | maps | loot | filter | portal | open | recipes | rucksack [deposit|sort|id] [on|off] | autogold [on|off] | autohide [on|off] | autostash [on|off] | prices [on|off] | lang [auto|en|zh] | status (quality of life; LECE panels do the same)",
             async (player, args) =>
             {
                 string what = args.Length > 0 ? args[0].ToLowerInvariant() : "status";
@@ -171,6 +172,10 @@ public sealed partial class QolMod : IMod, IDisposable
                 else if (what is "prices" or "autogold" or "autohide" or "autostash" && args.Length > 1)
                 {
                     what = what + "-" + args[1].ToLowerInvariant();
+                }
+                else if (what is "lang" or "language")
+                {
+                    what = args.Length > 1 ? "lang-" + args[1].ToLowerInvariant() : "lang";
                 }
                 Ask(player, what);
                 await Task.CompletedTask;
@@ -223,7 +228,9 @@ public sealed partial class QolMod : IMod, IDisposable
         if (typeof(GameEvents).GetMethod("RequestMapDeviceActivation", [typeof(Player), typeof(string[])]) is { } reqOpen)
         {
             if (reqOpen.Invoke(null, [player, args]) is Task<bool> activated && !await activated)
-                Tell(player, "no openable non-Atlas item found in the Map Device");
+                Tell(player, T(player,
+                    "no openable non-Atlas item found in the Map Device",
+                    "地图装置中未找到可开启的非异界地图物品"));
             return;
         }
         if (AppDomain.CurrentDomain.GetData("localexile.portals.openMap") is Func<Player, Task> openMapAction)
@@ -231,7 +238,9 @@ public sealed partial class QolMod : IMod, IDisposable
             await openMapAction(player);
             return;
         }
-        Tell(player, "open map requires a server with /open support (update and restart the server)");
+        Tell(player, T(player,
+            "open map requires a server with /open support (update and restart the server)",
+            "开启地图需要服务端支持 /open 指令（请更新并重启服务端）"));
     }
 
     async Task Tick(Player player, double now)
@@ -266,7 +275,7 @@ public sealed partial class QolMod : IMod, IDisposable
                 catch (Exception e)
                 {
                     _log($"{what} failed: {e}");
-                    Tell(player, $"{what} failed: {e.Message}");
+                    Tell(player, T(player, $"{what} failed: {e.Message}", $"执行 {what} 失败：{e.Message}"));
                 }
                 finally { state.Busy = false; }
             }
@@ -322,8 +331,12 @@ public sealed partial class QolMod : IMod, IDisposable
                 state.AutoLootSeenId = 0;
                 state.NextAutoLootSweep = default;
                 Tell(player, f is not null
-                    ? $"filter active: {Path.GetFileName(f.Path)} ({f.BlockCount} blocks, re-sweeping ground)"
-                    : $"no active filter: {why}");
+                    ? T(player,
+                        $"filter active: {Path.GetFileName(f.Path)} ({f.BlockCount} blocks, re-sweeping ground)",
+                        $"当前过滤器：{Path.GetFileName(f.Path)}（共 {f.BlockCount} 个规则块，正在重新扫描地面）")
+                    : T(player,
+                        $"no active filter: {why}",
+                        $"未启用过滤器：{LocalizeFilterWhy(player, why)}"));
                 break;
             }
             case "portal": await OpenFreePortal(player, state); break;
@@ -342,53 +355,53 @@ public sealed partial class QolMod : IMod, IDisposable
                 bool next = !AutoCollectGoldOn(player);
                 _autoGoldOn[player.Character.Name ?? ""] = next;
                 if (next) Volatile.Write(ref state.SawGroundGold, 1);
-                Tell(player, $"auto-collect gold {(next ? "on" : "off")}");
+                Tell(player, T(player, $"auto-collect gold {OnOff(player, next)}", $"自动拾取金币：{OnOff(player, next)}"));
                 break;
             }
             case "autogold-on":
                 _autoGoldOn[player.Character.Name ?? ""] = true;
                 Volatile.Write(ref state.SawGroundGold, 1);
-                Tell(player, "auto-collect gold on");
+                Tell(player, T(player, "auto-collect gold on", "自动拾取金币：已开启"));
                 break;
             case "autogold-off":
                 _autoGoldOn[player.Character.Name ?? ""] = false;
-                Tell(player, "auto-collect gold off");
+                Tell(player, T(player, "auto-collect gold off", "自动拾取金币：已关闭"));
                 break;
             case "autohide":
             {
                 bool next = !AutoRemoveHiddenOn(player);
                 _autoRemoveHiddenOn[player.Character.Name ?? ""] = next;
                 if (next) { state.AutoLootSeenId = 0; state.NextAutoLootSweep = default; }
-                Tell(player, $"auto-remove hidden loot {(next ? "on" : "off")}");
+                Tell(player, T(player, $"auto-remove hidden loot {OnOff(player, next)}", $"自动清理隐藏掉落物：{OnOff(player, next)}"));
                 break;
             }
             case "autohide-on":
                 _autoRemoveHiddenOn[player.Character.Name ?? ""] = true;
                 state.AutoLootSeenId = 0;
                 state.NextAutoLootSweep = default;
-                Tell(player, "auto-remove hidden loot on");
+                Tell(player, T(player, "auto-remove hidden loot on", "自动清理隐藏掉落物：已开启"));
                 break;
             case "autohide-off":
                 _autoRemoveHiddenOn[player.Character.Name ?? ""] = false;
-                Tell(player, "auto-remove hidden loot off");
+                Tell(player, T(player, "auto-remove hidden loot off", "自动清理隐藏掉落物：已关闭"));
                 break;
             case "autostash":
             {
                 bool next = !AutoStashCurrencyOn(player);
                 _autoStashCurrencyOn[player.Character.Name ?? ""] = next;
                 if (next) { state.AutoLootSeenId = 0; state.NextAutoLootSweep = default; }
-                Tell(player, $"auto-stash currency {(next ? "on" : "off")}");
+                Tell(player, T(player, $"auto-stash currency {OnOff(player, next)}", $"自动入库通货：{OnOff(player, next)}"));
                 break;
             }
             case "autostash-on":
                 _autoStashCurrencyOn[player.Character.Name ?? ""] = true;
                 state.AutoLootSeenId = 0;
                 state.NextAutoLootSweep = default;
-                Tell(player, "auto-stash currency on");
+                Tell(player, T(player, "auto-stash currency on", "自动入库通货：已开启"));
                 break;
             case "autostash-off":
                 _autoStashCurrencyOn[player.Character.Name ?? ""] = false;
-                Tell(player, "auto-stash currency off");
+                Tell(player, T(player, "auto-stash currency off", "自动入库通货：已关闭"));
                 break;
             case "rucksack":
             {
@@ -396,7 +409,7 @@ public sealed partial class QolMod : IMod, IDisposable
                 string ch = player.Character.Name ?? "";
                 _rucksackDepositOn[ch] = next;
                 _rucksackSortOn[ch] = next;
-                Tell(player, $"rucksack deposit & sort {(next ? "on" : "off")}");
+                Tell(player, T(player, $"rucksack deposit & sort {OnOff(player, next)}", $"副背包存仓与整理：{OnOff(player, next)}"));
                 break;
             }
             case "rucksack-on":
@@ -404,7 +417,7 @@ public sealed partial class QolMod : IMod, IDisposable
                 string ch = player.Character.Name ?? "";
                 _rucksackDepositOn[ch] = true;
                 _rucksackSortOn[ch] = true;
-                Tell(player, "rucksack deposit & sort on");
+                Tell(player, T(player, "rucksack deposit & sort on", "副背包存仓与整理：已开启"));
                 break;
             }
             case "rucksack-off":
@@ -412,76 +425,116 @@ public sealed partial class QolMod : IMod, IDisposable
                 string ch = player.Character.Name ?? "";
                 _rucksackDepositOn[ch] = false;
                 _rucksackSortOn[ch] = false;
-                Tell(player, "rucksack deposit & sort off");
+                Tell(player, T(player, "rucksack deposit & sort off", "副背包存仓与整理：已关闭"));
                 break;
             }
             case "rucksack-deposit":
             {
                 bool next = !RucksackDepositOn(player);
                 _rucksackDepositOn[player.Character.Name ?? ""] = next;
-                Tell(player, $"rucksack deposit {(next ? "on" : "off")}");
+                Tell(player, T(player, $"rucksack deposit {OnOff(player, next)}", $"副背包存仓：{OnOff(player, next)}"));
                 break;
             }
             case "rucksack-deposit-on":
                 _rucksackDepositOn[player.Character.Name ?? ""] = true;
-                Tell(player, "rucksack deposit on");
+                Tell(player, T(player, "rucksack deposit on", "副背包存仓：已开启"));
                 break;
             case "rucksack-deposit-off":
                 _rucksackDepositOn[player.Character.Name ?? ""] = false;
-                Tell(player, "rucksack deposit off");
+                Tell(player, T(player, "rucksack deposit off", "副背包存仓：已关闭"));
                 break;
             case "rucksack-sort":
             {
                 bool next = !RucksackSortOn(player);
                 _rucksackSortOn[player.Character.Name ?? ""] = next;
-                Tell(player, $"rucksack sort {(next ? "on" : "off")}");
+                Tell(player, T(player, $"rucksack sort {OnOff(player, next)}", $"副背包整理：{OnOff(player, next)}"));
                 break;
             }
             case "rucksack-sort-on":
                 _rucksackSortOn[player.Character.Name ?? ""] = true;
-                Tell(player, "rucksack sort on");
+                Tell(player, T(player, "rucksack sort on", "副背包整理：已开启"));
                 break;
             case "rucksack-sort-off":
                 _rucksackSortOn[player.Character.Name ?? ""] = false;
-                Tell(player, "rucksack sort off");
+                Tell(player, T(player, "rucksack sort off", "副背包整理：已关闭"));
                 break;
             case "rucksack-id":
             {
                 bool next = !RucksackIdentifyOn(player);
                 _rucksackIdentifyOn[player.Character.Name ?? ""] = next;
-                Tell(player, $"rucksack identify {(next ? "on" : "off")}");
+                Tell(player, T(player, $"rucksack identify {OnOff(player, next)}", $"副背包鉴定：{OnOff(player, next)}"));
                 break;
             }
             case "rucksack-id-on":
                 _rucksackIdentifyOn[player.Character.Name ?? ""] = true;
-                Tell(player, "rucksack identify on");
+                Tell(player, T(player, "rucksack identify on", "副背包鉴定：已开启"));
                 break;
             case "rucksack-id-off":
                 _rucksackIdentifyOn[player.Character.Name ?? ""] = false;
-                Tell(player, "rucksack identify off");
+                Tell(player, T(player, "rucksack identify off", "副背包鉴定：已关闭"));
                 break;
-            case "prices": SetPrices(player, state, !state.Prices); Tell(player, $"price popups {(state.Prices ? "on" : "off")}"); break;
-            case "prices-on": SetPrices(player, state, true); Tell(player, "price popups on"); break;
-            case "prices-off": SetPrices(player, state, false); Tell(player, "price popups off"); break;
+            case "prices": SetPrices(player, state, !state.Prices); Tell(player, T(player, $"price popups {OnOff(player, state.Prices)}", $"物价弹窗：{OnOff(player, state.Prices)}")); break;
+            case "prices-on": SetPrices(player, state, true); Tell(player, T(player, "price popups on", "物价弹窗：已开启")); break;
+            case "prices-off": SetPrices(player, state, false); Tell(player, T(player, "price popups off", "物价弹窗：已关闭")); break;
+            case "lang":
+            {
+                string active = ActiveLang(player);
+                string cfg = ConfiguredLang(player);
+                Tell(player, T(player,
+                    $"language: {active} (mode: {cfg}). Use /qol lang auto|en|zh",
+                    $"当前语言：{(active == "zh" ? "简体中文 (zh)" : "English (en)")}（模式：{cfg}）。可用 /qol lang auto|en|zh 切换"));
+                break;
+            }
+            case "lang-auto":
+                _langOverride.TryRemove(player.Character.Name ?? "", out _);
+                _bridge.InvalidateLastPush(player);
+                Tell(player, T(player,
+                    $"language set to auto (active: {ActiveLang(player)})",
+                    $"语言已设为自动检测（当前：{(IsZh(player) ? "简体中文" : "English")}）"));
+                break;
+            case "lang-en":
+            case "lang-english":
+                _langOverride[player.Character.Name ?? ""] = "en";
+                _bridge.InvalidateLastPush(player);
+                Tell(player, "language set to English (en)");
+                break;
+            case "lang-zh":
+            case "lang-zh-cn":
+            case "lang-cn":
+            case "lang-chinese":
+                _langOverride[player.Character.Name ?? ""] = "zh";
+                _bridge.InvalidateLastPush(player);
+                Tell(player, "语言已切换为简体中文 (zh)");
+                break;
             case "status":
             {
                 var activeFilter = Filter(out string filterWhy, allowCache: false);
-                string filterInfo = activeFilter is not null ? Path.GetFileName(activeFilter.Path) : $"none ({filterWhy})";
-                Tell(player, $"stash {(player.StashOpen ? "open" : "closed")}, price popups {(state.Prices ? "on" : "off")}, " +
+                string filterInfo = activeFilter is not null
+                    ? Path.GetFileName(activeFilter.Path)
+                    : T(player, $"none ({filterWhy})", $"无（{LocalizeFilterWhy(player, filterWhy)}）");
+                string activeLang = ActiveLang(player);
+                Tell(player, T(player,
+                    $"stash {(player.StashOpen ? "open" : "closed")}, price popups {(state.Prices ? "on" : "off")}, " +
                     $"auto-collect gold {(AutoCollectGoldOn(player) ? "on" : "off")}, " +
                     $"auto-remove hidden {(AutoRemoveHiddenOn(player) ? "on" : "off")}, " +
                     $"auto-stash currency {(AutoStashCurrencyOn(player) ? "on" : "off")} (filterOnly={_choices.Loot.AutoStashFilterOnly}), " +
                     $"rucksack (id={(RucksackIdentifyOn(player) ? "on" : "off")}, deposit={(RucksackDepositOn(player) ? "on" : "off")}, sort={(RucksackSortOn(player) ? "on" : "off")}), " +
-                    $"filter={filterInfo}, lece {(_bridge.TryGetState(player, out _) ? "connected" : "off")}");
+                    $"filter={filterInfo}, lang={activeLang}, lece {(_bridge.TryGetState(player, out _) ? "connected" : "off")}",
+                    $"仓库：{(player.StashOpen ? "已打开" : "未打开")}，物价弹窗：{OnOff(player, state.Prices)}，" +
+                    $"自动拾取金币：{OnOff(player, AutoCollectGoldOn(player))}，" +
+                    $"自动清理隐藏掉落：{OnOff(player, AutoRemoveHiddenOn(player))}，" +
+                    $"自动入库通货：{OnOff(player, AutoStashCurrencyOn(player))}（仅过滤器显示={(_choices.Loot.AutoStashFilterOnly ? "是" : "否")}），" +
+                    $"副背包（鉴定={OnOff(player, RucksackIdentifyOn(player))}，存仓={OnOff(player, RucksackDepositOn(player))}，整理={OnOff(player, RucksackSortOn(player))}），" +
+                    $"过滤器={filterInfo}，语言={activeLang}，LECE={(_bridge.TryGetState(player, out _) ? "已连接" : "未连接")}"));
                 break;
             }
             case var hc when hc.StartsWith("hc:", StringComparison.Ordinal):
                 // A Harvest craft from the LECE Harvest panel, run by the harvestcrafts mod as /hc would.
                 if (AppDomain.CurrentDomain.GetData("localexile.harvest.run") is Func<Player, string[], Task> craft)
                     await craft(player, hc[3..].Split(' ', StringSplitOptions.RemoveEmptyEntries));
-                else Tell(player, "the harvestcrafts mod is not loaded");
+                else Tell(player, T(player, "the harvestcrafts mod is not loaded", "未加载 Classic Harvest Crafts (harvestcrafts) 模组"));
                 break;
-            default: Tell(player, $"unknown action \"{what}\""); break;
+            default: Tell(player, T(player, $"unknown action \"{what}\"", $"未知指令“{what}”")); break;
         }
     }
 
@@ -503,18 +556,21 @@ public sealed partial class QolMod : IMod, IDisposable
         // The Harvest panel: the station holds an item (harvestcrafts), and the crafts once the panel asks (wantCrafts).
         bool station = _choices.HarvestPanel && AppDomain.CurrentDomain.GetData("localexile.harvest.station") is Func<Player, bool> atStation && atStation(player);
         string crafts = station && wantCrafts && AppDomain.CurrentDomain.GetData("localexile.harvest.crafts") is string[] menu
-            ? string.Join("\n", menu) : "";
+            ? LocalizeHarvestMenu(player, menu) : "";
         // The gem panel's text, only while it is open (wantGems): Exciting Items' alternate quality gems.
         string gems = "";
         if (wantGems)
             gems = AppDomain.CurrentDomain.GetData("localexile.altgems") is Func<Player, string[]> altGems
-                ? (altGems(player) is { Length: > 0 } lines ? string.Join("\n", lines) : "No alternate quality gems in your backpack or sockets.")
-                : "Exciting Items (with its legacy part) is not loaded: no alternate quality gems.";
+                ? (altGems(player) is { Length: > 0 } lines
+                    ? string.Join("\n", lines)
+                    : T(player, "No alternate quality gems in your backpack or sockets.", "你的背包或装备插槽中没有替换品质技能宝石。"))
+                : T(player, "Exciting Items (with its legacy part) is not loaded: no alternate quality gems.", "未加载 Exciting Items 模组，无法查看替换品质技能宝石。");
         // Non-Atlas Map Device item ready to open via /open (e.g. invitation, Black Barya, Reliquary Key in scarab slots).
         string openMap = typeof(GameEvents).GetMethod("ResolveMapDeviceOpenableLabel", [typeof(Player)]) is { } resolveLabel
             ? resolveLabel.Invoke(null, [player]) as string ?? ""
             : AppDomain.CurrentDomain.GetData("localexile.portals.openMapReady") is Func<Player, string?> openReady
                 ? openReady(player) ?? "" : "";
+        openMap = LocalizeOpenMapLabel(player, openMap);
 
         var kb = _choices.Keybinds ?? new KeybindChoices();
         var buffer = new System.Buffers.ArrayBufferWriter<byte>(1024);
@@ -522,6 +578,7 @@ public sealed partial class QolMod : IMod, IDisposable
         {
             w.WriteStartObject();
             w.WriteBoolean("connected", true);
+            w.WriteString("lang", ActiveLang(player));
             w.WriteBoolean("prices", state.Prices);
             w.WriteBoolean("freePortalKey", _choices.FreePortalKey);
             w.WriteBoolean("collapseTabList", (_choices.StashOpen ?? new()).CollapseTabList);

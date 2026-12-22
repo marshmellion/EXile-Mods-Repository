@@ -62,7 +62,7 @@ public sealed partial class QolMod
         }
         if (all.Count == 0)
         {
-            Tell(player, "no crafting bench recipes found in client data.");
+            Tell(player, T(player, "no crafting bench recipes found in client data.", "客户端数据中未找到工艺台配方。"));
             return;
         }
         var stashFlags = Game.StashOf(player).LeagueQuestFlags;
@@ -70,11 +70,15 @@ public sealed partial class QolMod
         var missing = all.Where(id => !stashFlags.Contains(id) || !playerFlags.Contains(id)).OrderBy(id => id).ToList();
         if (missing.Count == 0)
         {
-            Tell(player, $"all {all.Count} crafting bench recipes are already unlocked in this league.");
+            Tell(player, T(player,
+                $"all {all.Count} crafting bench recipes are already unlocked in this league.",
+                $"本赛季全部 {all.Count} 项工艺台配方均已解锁。"));
             return;
         }
         await Game.SetLeagueQuestFlags(player, missing, on: true);
-        Tell(player, $"unlocked {missing.Count} crafting bench recipe(s) ({all.Count} total unlocked in this league).");
+        Tell(player, T(player,
+            $"unlocked {missing.Count} crafting bench recipe(s) ({all.Count} total unlocked in this league).",
+            $"已新解锁 {missing.Count} 项工艺台配方（本赛季共已解锁 {all.Count} 项）。"));
     }
 }
 

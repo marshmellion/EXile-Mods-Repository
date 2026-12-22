@@ -165,7 +165,13 @@ public sealed partial class QolMod
     {
         string why = "";
         var filter = _choices.Loot.IgnoreFilter ? null : Filter(out why);
-        if (filter is null && !_choices.Loot.IgnoreFilter) { Tell(player, why + ": nothing brought (set ignoreFilter to bring everything)"); return; }
+        if (filter is null && !_choices.Loot.IgnoreFilter)
+        {
+            Tell(player, T(player,
+                why + ": nothing brought (set ignoreFilter to bring everything)",
+                $"{LocalizeFilterWhy(player, why)}：未吸取任何物品（如需全部吸取请开启 ignoreFilter）"));
+            return;
+        }
         var ground = player.Instance.Ground;
         var catalog = Game.ItemsFor(player);
         var stash = Game.StashOf(player);
@@ -294,11 +300,15 @@ public sealed partial class QolMod
         foreach (uint oldId in removed)
             await Game.SendWorldRemoval(player, oldId, $"qol: loot 0x{oldId:x} brought to the player");
 
-        string hiddenNote = hidden > 0 ? $" ({hidden} hidden by the filter)" : "";
-        string mergeNote = mergedSources > mergedOutputs ? $" (merged {mergedSources} stacks into {mergedOutputs})" : "";
+        string hiddenNote = hidden > 0 ? T(player, $" ({hidden} hidden by the filter)", $"（过滤器已隐藏 {hidden} 件）") : "";
+        string mergeNote = mergedSources > mergedOutputs
+            ? T(player, $" (merged {mergedSources} stacks into {mergedOutputs})", $"（已将 {mergedSources} 组堆叠合并为 {mergedOutputs} 组）")
+            : "";
         Tell(player, spawned.Count == 0
-            ? "no loot to bring" + hiddenNote
-            : $"brought {spawned.Count} item(s){mergeNote}" + (hidden > 0 ? $", left {hidden} the filter hides" : ""));
+            ? T(player, "no loot to bring", "附近没有可吸取的掉落物") + hiddenNote
+            : T(player,
+                $"brought {spawned.Count} item(s){mergeNote}" + (hidden > 0 ? $", left {hidden} the filter hides" : ""),
+                $"已吸取 {spawned.Count} 件掉落物{mergeNote}" + (hidden > 0 ? $"，保留 {hidden} 件过滤器隐藏物品" : "")));
     }
 
     // ---- identify all filter-shown unidentified items on the ground in the current area/map ----
@@ -307,7 +317,13 @@ public sealed partial class QolMod
     {
         string why = "";
         var filter = _choices.Loot.IgnoreFilter ? null : Filter(out why);
-        if (filter is null && !_choices.Loot.IgnoreFilter) { Tell(player, why + ": nothing identified (set ignoreFilter to identify everything)"); return; }
+        if (filter is null && !_choices.Loot.IgnoreFilter)
+        {
+            Tell(player, T(player,
+                why + ": nothing identified (set ignoreFilter to identify everything)",
+                $"{LocalizeFilterWhy(player, why)}：未鉴定任何地面物品（如需全部鉴定请开启 ignoreFilter）"));
+            return;
+        }
         var ground = player.Instance.Ground;
         var catalog = Game.ItemsFor(player);
         var stash = Game.StashOf(player);
@@ -340,8 +356,12 @@ public sealed partial class QolMod
             await Game.SendWorldRemoval(player, old, $"qol: replaced unidentified ground item 0x{old:x}");
         }
         Tell(player, replaced.Count == 0
-            ? "no unidentified ground items shown by your filter" + (hidden > 0 ? $" ({hidden} hidden)" : "")
-            : $"identified {replaced.Count} ground item(s)" + (hidden > 0 ? $", left {hidden} hidden by the filter" : ""));
+            ? T(player,
+                "no unidentified ground items shown by your filter" + (hidden > 0 ? $" ({hidden} hidden)" : ""),
+                "地面没有过滤器显示的未鉴定物品" + (hidden > 0 ? $"（另有 {hidden} 件被过滤器隐藏）" : ""))
+            : T(player,
+                $"identified {replaced.Count} ground item(s)" + (hidden > 0 ? $", left {hidden} hidden by the filter" : ""),
+                $"已鉴定 {replaced.Count} 件地面物品" + (hidden > 0 ? $"，保留 {hidden} 件过滤器隐藏物品" : "")));
     }
 
     // ---- auto-collect gold upon spawning (no ground drops) ----
@@ -527,7 +547,9 @@ public sealed partial class QolMod
                 state.LastFilterWarning = filterWhy;
                 _log($"auto-loot: loot filter not loaded ({filterWhy})");
                 if (removeHidden || _choices.Loot.AutoStashFilterOnly)
-                    Tell(player, $"loot filter not loaded ({filterWhy}); auto-remove/filter-only auto-stash paused until a filter is active (/qol filter)");
+                    Tell(player, T(player,
+                        $"loot filter not loaded ({filterWhy}); auto-remove/filter-only auto-stash paused until a filter is active (/qol filter)",
+                        $"未加载物品过滤器（{LocalizeFilterWhy(player, filterWhy)}）；已暂停自动清理与仅过滤器自动入库（可用 /qol filter 重试）"));
             }
             if (!stashCurrency || respectFilterForStash) return;
         }

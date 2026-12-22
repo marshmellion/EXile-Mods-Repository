@@ -206,6 +206,12 @@
       "description": "Toggle Rucksack support for deposit, sort, or identify individually (or deposit + sort together when sub-option is omitted).",
       "category": "Toggles",
       "scope": "Player"
+    },
+    {
+      "command": "/qol lang [auto|en|zh]",
+      "description": "Show or switch QoL display language (auto, English, or Simplified Chinese) for chat messages and LECE in-game UI.",
+      "category": "Toggles",
+      "scope": "Player"
     }
   ]
 }

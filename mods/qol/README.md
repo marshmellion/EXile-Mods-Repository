@@ -12,6 +12,7 @@ An all-in-one Quality of Life suite built to smooth out mapping, looting, stash 
 - **Stash & Mapping Conveniences:** Defaults personal stash to the leftmost visible tab (`Shift`+Click jumps straight to Currency, and LECE can auto-collapse the tab list drawer), vendors a full stash tab (two-press safety confirm), performs 3-to-1 Map Tab upgrades, unlocks all Crafting Bench recipes for your league, lets you open portals via PoE's Portal keybind without a scroll, and activates non-Atlas Map Device items like invitations or Reliquary Keys.
 - **65,000 Stack Sizes:** Raises stackable currency limits to 65,000 (while preserving shard, splinter, and divination card stack sizes) when LECE is active.
 - **LECE Native In-Game Panels:** Adds unobtrusive stash, inventory, and ground-loot buttons, an interactive **Classic Harvest Crafts** panel (with Harvest Crafts), an **Alternate-Quality Gems** panel (with Exciting Items), and cross-mod unlock toasts.
+- **Multi-Language UI (`auto` / `en` / `zh`):** Supports live switching between English and Simplified Chinese for chat messages, LECE buttons, Harvest/Gems panels, and keybind labels via the `language` setting or `/qol lang [auto|en|zh]`.
 
 ## Default Hotkeys (LECE)
 

@@ -103,7 +103,7 @@ public sealed partial class QolMod
 
     async Task DepositAll(Player player, int? tabOverride = null)
     {
-        if (!player.StashOpen) { Tell(player, "open your stash first"); return; }
+        if (!player.StashOpen) { Tell(player, T(player, "open your stash first", "请先打开仓库")); return; }
         var stash = Game.StashOf(player);
         var items = Game.ItemsOf(player);
         var catalog = Game.ItemsFor(player);
@@ -121,14 +121,16 @@ public sealed partial class QolMod
             if (await IntoChartLocker(player, it, type))
             {
                 moved++;
-                where["Chart Locker"] = where.GetValueOrDefault("Chart Locker") + 1;
+                string label = T(player, "Chart Locker", "海图柜");
+                where[label] = where.GetValueOrDefault(label) + 1;
                 continue;
             }
             if (AppDomain.CurrentDomain.GetData("localexile.expandedcurrencies.tryDeposit") is Func<Player, InventoryItem, Task<bool>> depositExpanded
                 && await depositExpanded(player, it))
             {
                 moved++;
-                where["Expanded Currencies"] = where.GetValueOrDefault("Expanded Currencies") + 1;
+                string label = T(player, "Expanded Currencies", "扩展通货栏");
+                where[label] = where.GetValueOrDefault(label) + 1;
                 continue;
             }
             var affinities = AffinitiesOf(stash, type.Hash);
@@ -176,29 +178,36 @@ public sealed partial class QolMod
             }
             if (!done) left++;
         }
-        Tell(player, $"deposited {moved} item(s)" + (where.Count > 0 ? $" ({string.Join(", ", where.Select(w => $"{w.Value} to {w.Key}"))})" : "")
-            + (left > 0 ? $"; {left} had no tab" : ""));
+        Tell(player, T(player,
+            $"deposited {moved} item(s)" + (where.Count > 0 ? $" ({string.Join(", ", where.Select(w => $"{w.Value} to {w.Key}"))})" : "")
+                + (left > 0 ? $"; {left} had no tab" : ""),
+            $"已存入 {moved} 件物品" + (where.Count > 0 ? $"（{string.Join("、", where.Select(w => $"{w.Key} ×{w.Value}"))}）" : "")
+                + (left > 0 ? $"；另有 {left} 件无合适仓库页" : "")));
     }
 
     // ---- vendor the shown tab ----
 
     async Task VendorTab(Player player, PlayerState state, int? tabOverride = null)
     {
-        if (!player.StashOpen) { Tell(player, "open your stash first"); return; }
+        if (!player.StashOpen) { Tell(player, T(player, "open your stash first", "请先打开仓库")); return; }
         var stash = Game.StashOf(player);
         int tab = ResolveTab(stash, tabOverride);
         if (stash.TabType(tab) is not { } type || !IsGridType(type) || type == 2)
         {
-            Tell(player, "vendor all works on normal, premium and quad tabs only");
+            Tell(player, T(player,
+                "vendor all works on normal, premium and quad tabs only",
+                "出售当前页仅支持普通、高级和大型仓库页"));
             return;
         }
         var (_, inside) = stash.Inventory(tab);
-        if (inside.Count == 0) { Tell(player, $"\"{stash.NameOf(tab)}\" is empty"); return; }
+        if (inside.Count == 0) { Tell(player, T(player, $"\"{stash.NameOf(tab)}\" is empty", $"仓库页“{stash.NameOf(tab)}”为空")); return; }
         if (_choices.VendorConfirm && (DateTime.UtcNow > state.VendorArmedUntil || state.VendorArmedTab != tab))
         {
             state.VendorArmedUntil = DateTime.UtcNow.AddSeconds(5);
             state.VendorArmedTab = tab;
-            Tell(player, $"sell all {inside.Count} item(s) in \"{stash.NameOf(tab)}\"? Press vendor again within 5 seconds");
+            Tell(player, T(player,
+                $"sell all {inside.Count} item(s) in \"{stash.NameOf(tab)}\"? Press vendor again within 5 seconds",
+                $"确认出售“{stash.NameOf(tab)}”中的全部 {inside.Count} 件物品？请在 5 秒内再次点击出售按钮"));
             return;
         }
         state.VendorArmedUntil = default;
@@ -206,7 +215,9 @@ public sealed partial class QolMod
         var quote = GameEvents.QuoteVendor(player, offered);
         if (quote is null || quote.Error is not null)
         {
-            Tell(player, quote?.Error ?? "the vendor's prices are not available on this server");
+            Tell(player, quote?.Error ?? T(player,
+                "the vendor's prices are not available on this server",
+                "当前服务端未启用商店估价接口"));
             return;
         }
         var rewards = quote.Rewards;
@@ -226,7 +237,7 @@ public sealed partial class QolMod
                 {
                     now.AddRange(s.Changed);
                     now.AddRange(s.Added);
-                    if (s.Left > 0) why = "some of the reward did not fit";
+                    if (s.Left > 0) why = T(player, "some of the reward did not fit", "部分出售所得放不下");
                 }
                 else why = w;
             }
@@ -235,7 +246,9 @@ public sealed partial class QolMod
         await Game.SendTabChange(player, stash, tab, gone, now.DistinctBy(i => i.Id).ToList(), $"qol: vendored stash tab {tab}");
         string got = string.Join(", ", rewards.GroupBy(r => catalog.ByHash(r.TypeHash)?.Name ?? "?")
             .Select(g => $"{g.Sum(r => r.StackSize)} {g.Key}"));
-        Tell(player, $"sold {gone.Count} item(s) from \"{stash.NameOf(tab)}\" for {(got.Length > 0 ? got : "nothing")}" + (why is null ? "" : $" ({why})"));
+        Tell(player, T(player,
+            $"sold {gone.Count} item(s) from \"{stash.NameOf(tab)}\" for {(got.Length > 0 ? got : "nothing")}" + (why is null ? "" : $" ({why})"),
+            $"已出售“{stash.NameOf(tab)}”中的 {gone.Count} 件物品，获得：{(got.Length > 0 ? got : "无")}" + (why is null ? "" : $"（{why}）")));
     }
 
     // ---- sort the inventory ----
@@ -308,7 +321,9 @@ public sealed partial class QolMod
 
         if (main.Empty && ruck.Empty)
         {
-            Tell(player, includeRucksack ? "the inventory and rucksack are empty" : "the inventory is empty");
+            Tell(player, includeRucksack
+                ? T(player, "the inventory and rucksack are empty", "背包与副背包均为空")
+                : T(player, "the inventory is empty", "背包为空"));
             return;
         }
         int totalCount = main.Count + ruck.Count;
@@ -317,22 +332,26 @@ public sealed partial class QolMod
         {
             string fullWhich = (main.TooFull, ruck.TooFull) switch
             {
-                (true, true) => "the inventory and rucksack are",
-                (true, false) => "the inventory is",
-                (false, true) => "the rucksack is",
-                _ => "the inventory is",
+                (true, true) => T(player, "the inventory and rucksack are too full to sort", "背包与副背包过满，无法整理"),
+                (true, false) => T(player, "the inventory is too full to sort", "背包过满，无法整理"),
+                (false, true) => T(player, "the rucksack is too full to sort", "副背包过满，无法整理"),
+                _ => T(player, "the inventory is too full to sort", "背包过满，无法整理"),
             };
-            Tell(player, $"{fullWhich} too full to sort");
+            Tell(player, fullWhich);
             return;
         }
-        string split = ruck.Count > 0 ? $" ({main.Count} inventory, {ruck.Count} rucksack)" : "";
+        string split = ruck.Count > 0
+            ? T(player, $" ({main.Count} inventory, {ruck.Count} rucksack)", $"（主背包 {main.Count} 件，副背包 {ruck.Count} 件）")
+            : "";
         string fullNote = (main.TooFull, ruck.TooFull) switch
         {
-            (true, _) => "; inventory too full to sort",
-            (_, true) => "; rucksack too full to sort",
+            (true, _) => T(player, "; inventory too full to sort", "；主背包过满未整理"),
+            (_, true) => T(player, "; rucksack too full to sort", "；副背包过满未整理"),
             _ => "",
         };
-        Tell(player, $"sorted {totalCount} item(s)" + (totalMerged > 0 ? $", {totalMerged} stack(s) merged" : "") + split + fullNote);
+        Tell(player, T(player,
+            $"sorted {totalCount} item(s)" + (totalMerged > 0 ? $", {totalMerged} stack(s) merged" : "") + split + fullNote,
+            $"已整理 {totalCount} 件物品" + (totalMerged > 0 ? $"，合并 {totalMerged} 组堆叠" : "") + split + fullNote));
     }
 
     // ---- sort the stash tab shown (normal, premium, quad) ----
@@ -365,22 +384,22 @@ public sealed partial class QolMod
 
     async Task SortTab(Player player, int? tabOverride = null)
     {
-        if (!player.StashOpen) { Tell(player, "open your stash first"); return; }
+        if (!player.StashOpen) { Tell(player, T(player, "open your stash first", "请先打开仓库")); return; }
         var stash = Game.StashOf(player);
         var catalog = Game.ItemsFor(player);
         int tab = ResolveTab(stash, tabOverride);
         // NormalStash, PremiumStash (12 x 12) and QuadStash (24 x 24).
         if (stash.TabType(tab) is not (0 or 1 or 7) || stash.TabType(tab) is not { } type)
-        { Tell(player, "sort tab works on normal, premium and quad tabs only"); return; }
+        { Tell(player, T(player, "sort tab works on normal, premium and quad tabs only", "整理当前页仅支持普通、高级和大型仓库页")); return; }
         int size = type == 7 ? 24 : 12;
         var (_, before) = stash.Inventory(tab);
-        if (before.Count == 0) { Tell(player, $"\"{stash.NameOf(tab)}\" is empty"); return; }
+        if (before.Count == 0) { Tell(player, T(player, $"\"{stash.NameOf(tab)}\" is empty", $"仓库页“{stash.NameOf(tab)}”为空")); return; }
         string Name(InventoryItem i) => catalog.ByHash(i.Item.TypeHash)?.Name ?? "";
         int Cat(InventoryItem i) => catalog.ByHash(i.Item.TypeHash) is { } t ? Category(t, i.Item) : 10;
         int Area(InventoryItem i) => Game.ShapeOf(i.Item) is { } s ? s.Width * s.Height : 1;
         var layout = PackGrid(before.OrderBy(Cat).ThenByDescending(Area).ThenBy(Name).ThenByDescending(i => i.Item.Rarity).ThenByDescending(i => i.Item.StackSize), size, size)
             ?? PackGrid(before.OrderByDescending(Area).ThenBy(Cat).ThenBy(Name), size, size);
-        if (layout is null) { Tell(player, $"\"{stash.NameOf(tab)}\" is too full to sort"); return; }
+        if (layout is null) { Tell(player, T(player, $"\"{stash.NameOf(tab)}\" is too full to sort", $"仓库页“{stash.NameOf(tab)}”过满，无法整理")); return; }
         var gone = new List<uint>();
         var now = new List<InventoryItem>();
         string? failed = null;
@@ -398,7 +417,9 @@ public sealed partial class QolMod
             foreach (var it in before.Where(b => now.All(n => n.Item != b.Item)))
                 if (stash.Place(tab, it.X, it.Y, it, Game.ShapeOf, out _) is { } back) now.Add(back.Placed);
         await Game.SendTabChange(player, stash, tab, gone, now, $"qol: sorted stash tab {tab}");
-        Tell(player, $"sorted {now.Count} item(s) in \"{stash.NameOf(tab)}\"" + (failed is null ? "" : $" ({failed})"));
+        Tell(player, T(player,
+            $"sorted {now.Count} item(s) in \"{stash.NameOf(tab)}\"" + (failed is null ? "" : $" ({failed})"),
+            $"已整理“{stash.NameOf(tab)}”中的 {now.Count} 件物品" + (failed is null ? "" : $"（{failed}）")));
     }
 
     // ---- identify all unidentified items in inventory or in the open stash tab ----
@@ -413,7 +434,9 @@ public sealed partial class QolMod
         var ruckTargets = includeRucksack ? items.Items(Expanded).Where(i => CanIdentify(i.Item)).ToList() : [];
         if (mainTargets.Count == 0 && ruckTargets.Count == 0)
         {
-            Tell(player, includeRucksack ? "no unidentified items in inventory or rucksack" : "no unidentified items in inventory");
+            Tell(player, includeRucksack
+                ? T(player, "no unidentified items in inventory or rucksack", "背包与副背包中没有未鉴定物品")
+                : T(player, "no unidentified items in inventory", "背包中没有未鉴定物品"));
             return;
         }
         var mainGone = new List<uint>(mainTargets.Count);
@@ -443,20 +466,20 @@ public sealed partial class QolMod
         int total = mainUpdated.Count + ruckUpdated.Count;
         string where = (mainUpdated.Count, ruckUpdated.Count) switch
         {
-            (> 0, > 0) => $" ({mainUpdated.Count} in inventory, {ruckUpdated.Count} in rucksack)",
-            (0, > 0) => " in rucksack",
-            _ => " in inventory",
+            (> 0, > 0) => T(player, $" ({mainUpdated.Count} in inventory, {ruckUpdated.Count} in rucksack)", $"（主背包 {mainUpdated.Count} 件，副背包 {ruckUpdated.Count} 件）"),
+            (0, > 0) => T(player, " in rucksack", "（副背包）"),
+            _ => T(player, " in inventory", "（主背包）"),
         };
-        Tell(player, $"identified {total} item(s){where}");
+        Tell(player, T(player, $"identified {total} item(s){where}", $"已鉴定 {total} 件物品{where}"));
     }
 
     async Task IdentifyTab(Player player, int? tabOverride = null)
     {
-        if (!player.StashOpen) { Tell(player, "open your stash first"); return; }
+        if (!player.StashOpen) { Tell(player, T(player, "open your stash first", "请先打开仓库")); return; }
         var stash = Game.StashOf(player);
         int tab = ResolveTab(stash, tabOverride);
         if (stash.TabType(tab) is not { } tabType || tabType == 16)
-        { Tell(player, "open a stash tab to identify its items"); return; }
+        { Tell(player, T(player, "open a stash tab to identify its items", "请先切换到具体仓库页再执行鉴定")); return; }
         var pages = tabType == 5
             ? stash.MapChildren(tab).Prepend(tab).Distinct().ToList()
             : new List<int> { tab };
@@ -485,21 +508,21 @@ public sealed partial class QolMod
                 }
             }
         });
-        if (total == 0) { Tell(player, $"no unidentified items in \"{stash.NameOf(tab)}\""); return; }
+        if (total == 0) { Tell(player, T(player, $"no unidentified items in \"{stash.NameOf(tab)}\"", $"“{stash.NameOf(tab)}”中没有未鉴定物品")); return; }
         foreach (int page in updatedByPage.Keys)
             await Game.SendTabChange(player, stash, page, goneByPage[page], updatedByPage[page], $"qol: identified stash tab {page}");
-        Tell(player, $"identified {total} item(s) in \"{stash.NameOf(tab)}\"");
+        Tell(player, T(player, $"identified {total} item(s) in \"{stash.NameOf(tab)}\"", $"已鉴定“{stash.NameOf(tab)}”中的 {total} 件物品"));
     }
 
     // ---- upgrade maps: three of a tier make one of the next, as the blight tab's oils ----
 
     async Task UpgradeMaps(Player player)
     {
-        if (!player.StashOpen) { Tell(player, "open your stash first"); return; }
+        if (!player.StashOpen) { Tell(player, T(player, "open your stash first", "请先打开仓库")); return; }
         var stash = Game.StashOf(player);
         var catalog = Game.ItemsFor(player);
         var mapTab = stash.Records(null).FirstOrDefault(t => t.Type == 5 && !t.Hidden && t.HiddenKey == 0);
-        if (mapTab is null) { Tell(player, "you have no map tab"); return; }
+        if (mapTab is null) { Tell(player, T(player, "you have no map tab", "未找到地图仓库页")); return; }
         var pages = stash.MapChildren(mapTab.Index).Prepend(mapTab.Index).Distinct().ToList();
         var rarities = _choices.Maps.Rarities.Select(r => Enum.TryParse<ItemRarity>(r, true, out var v) ? v : (ItemRarity?)null)
             .OfType<ItemRarity>().ToHashSet();
@@ -525,11 +548,11 @@ public sealed partial class QolMod
                 {
                     var three = these.Take(3).ToList();
                     these.RemoveRange(0, 3);
-                    if (Game.ModDrop(player, $"Map (Tier {tier + 1})", Math.Min(100, 67 + tier + 1)) is not { } drop) { problem = $"no Map (Tier {tier + 1})"; return; }
+                    if (Game.ModDrop(player, $"Map (Tier {tier + 1})", Math.Min(100, 67 + tier + 1)) is not { } drop) { problem = T(player, $"no Map (Tier {tier + 1})", $"缺少 T{tier + 1} 地图基底"); return; }
                     int page = stash.MapDestination(mapTab.Index, drop.Item, Game.ShapeOf);
                     if (page < 0 || stash.AddStacked(page, drop.Item with { Rarity = ItemRarity.Normal }, Game.ShapeOf, out string why) is not { Added.Count: > 0 } added)
                     {
-                        problem = $"no room for a tier {tier + 1} map";
+                        problem = T(player, $"no room for a tier {tier + 1} map", $"T{tier + 1} 地图页空间不足");
                         return;
                     }
                     foreach (var (p, it, _) in three)
@@ -551,8 +574,10 @@ public sealed partial class QolMod
             await Game.SendTabChange(player, stash, page, gone.GetValueOrDefault(page) ?? [], made.GetValueOrDefault(page) ?? [],
                 $"qol: map upgrade on map tab page {page}");
         Tell(player, counts.Count == 0
-            ? problem ?? "no tier has three maps to upgrade"
-            : $"made {string.Join(", ", counts.Select(c => $"{c.Value} tier {c.Key}"))}" + (problem is null ? "" : $"; stopped: {problem}"));
+            ? problem ?? T(player, "no tier has three maps to upgrade", "没有满足三合一条件的同阶异界地图")
+            : T(player,
+                $"made {string.Join(", ", counts.Select(c => $"{c.Value} tier {c.Key}"))}" + (problem is null ? "" : $"; stopped: {problem}"),
+                $"已合成 {string.Join("、", counts.Select(c => $"T{c.Key} ×{c.Value}"))}" + (problem is null ? "" : $"；提前停止：{problem}")));
     }
 
     // ---- Default stash tab on open (leftmost tab including folders, or Currency tab while holding Shift via LECE/packet flag) ----
