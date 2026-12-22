@@ -31,6 +31,7 @@ If you play without the LECE client plugin or prefer chat shortcuts, all `/ec` c
 
 ## Settings
 
+- **`language`** (default `"en"`): Display language (`en` or `zh` Simplified Chinese) for chat messages, Waypoint settings/metadata, and LECE in-game UI; also switchable per character with `/ec lang [en|zh]`.
 - **`quickStash`** (default `true`): Route `Ctrl+Click` and `Ctrl+Shift+Click` of registered currencies in your personal stash straight into Expanded Currencies.
 - **`keep`** (default `[]`): List of currency display names to leave in your inventory when using **Deposit All**.
 - **`keybinds.toggle`** (default `""`, unbound): Optional LECE hotkey to toggle the Expanded Currencies panel (for example `Ctrl+Shift+E`, `Alt+E`, or `F11`), customizable directly in Waypoint's mod **Settings** and synced live in-game.

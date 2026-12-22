@@ -116,7 +116,8 @@ internal sealed class NativeBridgeProtocol
         long totalUnits,
         IReadOnlyDictionary<string, long> counts,
         IReadOnlyList<ExpandedSlotMeta>? extraSlots,
-        string? toggleKeybind = null)
+        string? toggleKeybind = null,
+        string? lang = null)
     {
         if (!channel.Connected || channel.Player.Closed || channel.Player.LeavingArea)
             return Task.CompletedTask;
@@ -145,6 +146,8 @@ internal sealed class NativeBridgeProtocol
             }
             if (toggleKeybind is not null)
                 w.WriteString("toggleKeybind", toggleKeybind);
+            if (lang is not null)
+                w.WriteString("lang", lang);
             w.WriteEndObject();
         }
 

@@ -59,6 +59,12 @@
       "scope": "Player"
     },
     {
+      "command": "/ec lang [en|zh]",
+      "description": "Show or switch Expanded Currencies display language (English or Simplified Chinese) for chat messages and LECE in-game UI.",
+      "category": "Info",
+      "scope": "Player"
+    },
+    {
       "command": "/ec deposit",
       "description": "Deposit all matching expanded currencies from your inventory and Wildwood backpack (stash must be open).",
       "category": "Stash",

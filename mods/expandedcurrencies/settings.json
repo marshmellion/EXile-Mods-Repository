@@ -1,6 +1,16 @@
 {
   "version": 1,
   "settings": {
+    "language": {
+      "type": "choice",
+      "default": "en",
+      "label": "Language / 语言",
+      "description": "Display language for Expanded Currencies chat messages, Waypoint settings, and LECE in-game UI. Can also be switched per character with /ec lang [en|zh].",
+      "options": [
+        { "value": "en", "label": "English" },
+        { "value": "zh", "label": "简体中文（opcck汉化）" }
+      ]
+    },
     "quickStash": {
       "type": "bool",
       "default": true,
