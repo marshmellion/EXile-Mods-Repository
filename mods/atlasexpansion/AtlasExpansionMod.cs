@@ -9,13 +9,14 @@ using LocalExile.AtlasExpansion;
 /// <c>atlasexpansion.Client.dll</c> via <c>0x02c9</c>/<c>0x02ca</c> GatewayBus, and exposes
 /// <see cref="AtlasExpansionApi"/> so any future mod can add its own outward radial branch.
 /// </summary>
-public sealed class AtlasExpansionMod : IMod, IDisposable
+public sealed partial class AtlasExpansionMod : IMod, IDisposable
 {
     const string SaveKey = "atlasexpansion.v1";
 
     internal sealed record KeybindChoices(string Toggle = "Ctrl+Shift+G");
 
     internal sealed record Choices(
+        string Language = "en",
         int CrucibleBaseSpawnChance = 20,
         int ExcitingKeystoneCost = 10,
         int ExcitingModChancePerNode = 18,
@@ -40,6 +41,7 @@ public sealed class AtlasExpansionMod : IMod, IDisposable
         _log = mod.Log;
         _choices = mod.Settings<Choices>();
         string id = mod.Manifest.Id;
+        SyncSettingsLabels(mod.Folder);
 
         AtlasExpansionApi.ResetRegistry();
         AtlasExpansionApi.AllocatedReader = GetAllocatedSet;
@@ -48,7 +50,7 @@ public sealed class AtlasExpansionMod : IMod, IDisposable
 
         // Register built-in Crucible branch (and its 10-point Exciting Items keystone when excitingitems is loaded).
         _crucibleReg?.Dispose();
-        _crucible = new CrucibleBranch(_choices, _log);
+        _crucible = new CrucibleBranch(_choices, _log, IsZh);
         _crucibleReg = _crucible.Register(id);
 
         // Deduct allocated Atlas Expansion points from the shared Atlas Passive Point budget per preset!
@@ -82,7 +84,7 @@ public sealed class AtlasExpansionMod : IMod, IDisposable
 
         // Full chat fallback + debug command (/atlasexp).
         GameEvents.Command(id, "atlasexp",
-            "/atlasexp (status) | /atlasexp list | /atlasexp alloc <nodeId> | /atlasexp refund <nodeId> | /atlasexp reset",
+            "/atlasexp (status) | /atlasexp list | /atlasexp lang [en|zh] | /atlasexp alloc <nodeId> | /atlasexp refund <nodeId> | /atlasexp reset",
             HandleChatCommandAsync);
 
         _log($"Atlas Tree Expansion loaded ({AtlasExpansionApi.Branches.Count} branch(es), " +
@@ -170,21 +172,28 @@ public sealed class AtlasExpansionMod : IMod, IDisposable
     {
         int preset = Game.AtlasActivePreset(player);
         if (AtlasExpansionApi.FindNode(nodeId) is not { } node || node.Kind == ExpansionNodeKind.Hub)
-            return (false, $"Unknown Atlas Expansion node '{nodeId}'.");
+            return (false, T(player, $"Unknown Atlas Expansion node '{nodeId}'.", $"未知的异界天赋扩展节点“{nodeId}”。"));
+        string displayName = LocalizeNodeName(player, node);
         if (!AtlasExpansionApi.IsNodeAvailable(node))
-            return (false, $"{node.Name} requires the '{node.RequiresMod}' mod to be installed.");
+            return (false, T(player,
+                $"{displayName} requires the '{node.RequiresMod}' mod to be installed.",
+                $"“{displayName}”需要安装“{node.RequiresMod}”模组后才可用。"));
 
         var stash = Game.PersonalStashOf(player);
         var presets = LoadPresets(stash);
         var alloc = new HashSet<string>(presets[preset], StringComparer.OrdinalIgnoreCase);
         if (alloc.Contains(node.Id))
-            return (false, $"{node.Name} is already allocated.");
+            return (false, T(player, $"{displayName} is already allocated.", $"“{displayName}”已分配。"));
         if (!AtlasExpansionApi.CanReach(alloc, node.Id))
-            return (false, $"{node.Name} is not connected to your allocated path from the Atlas Nexus.");
+            return (false, T(player,
+                $"{displayName} is not connected to your allocated path from the Atlas Nexus.",
+                $"“{displayName}”尚未与你从异界枢纽出发的已分配路径相连。"));
 
         int avail = AvailableAtlasPoints(player, preset);
         if (avail < node.Cost)
-            return (false, $"Not enough Atlas Passive Points for {node.Name} (need {node.Cost}, have {avail}).");
+            return (false, T(player,
+                $"Not enough Atlas Passive Points for {displayName} (need {node.Cost}, have {avail}).",
+                $"异界天赋点不足，无法分配“{displayName}”（需要 {node.Cost}，当前 {avail}）。"));
 
         Saves.Atomically(() =>
         {
@@ -195,25 +204,32 @@ public sealed class AtlasExpansionMod : IMod, IDisposable
         await Game.SendAtlasSlots(player, $"Atlas Expansion allocate {node.Name}");
         AtlasExpansionApi.NotifyChanged(player, preset);
         _log($"{player.Character.Name}: allocated Atlas Expansion '{node.Name}' (preset {preset + 1}, cost {node.Cost}, remaining {AvailableAtlasPoints(player, preset)})");
-        return (true, $"Allocated {node.Name} (-{node.Cost} Atlas Passive Point{(node.Cost == 1 ? "" : "s")}).");
+        return (true, T(player,
+            $"Allocated {displayName} (-{node.Cost} Atlas Passive Point{(node.Cost == 1 ? "" : "s")}).",
+            $"已分配“{displayName}”（-{node.Cost} 点异界天赋点）。"));
     }
 
     async Task<(bool Ok, string Message)> TryRefundAsync(Player player, string nodeId)
     {
         int preset = Game.AtlasActivePreset(player);
         if (AtlasExpansionApi.FindNode(nodeId) is not { } node || node.Kind == ExpansionNodeKind.Hub)
-            return (false, $"Cannot refund '{nodeId}'.");
+            return (false, T(player, $"Cannot refund '{nodeId}'.", $"无法重置节点“{nodeId}”。"));
+        string displayName = LocalizeNodeName(player, node);
 
         var stash = Game.PersonalStashOf(player);
         var presets = LoadPresets(stash);
         var alloc = new HashSet<string>(presets[preset], StringComparer.OrdinalIgnoreCase);
         if (!alloc.Contains(node.Id))
-            return (false, $"{node.Name} is not allocated.");
+            return (false, T(player, $"{displayName} is not allocated.", $"“{displayName}”尚未分配。"));
         if (!AtlasExpansionApi.StaysConnectedWithout(alloc, node.Id))
-            return (false, $"Cannot refund {node.Name}: other allocated nodes depend on it.");
+            return (false, T(player,
+                $"Cannot refund {displayName}: other allocated nodes depend on it.",
+                $"无法重置“{displayName}”：仍有其他已分配节点依赖于它。"));
 
         if (!await ConsumeAtlasRespecPointAsync(player, 1))
-            return (false, "Refunding an Atlas Expansion node requires 1 Atlas Respec Point (Orb of Unmaking).");
+            return (false, T(player,
+                "Refunding an Atlas Expansion node requires 1 Atlas Respec Point (Orb of Unmaking).",
+                "重置异界天赋扩展节点需要 1 点异界天赋重置点（撤回石）。"));
 
         Saves.Atomically(() =>
         {
@@ -224,7 +240,9 @@ public sealed class AtlasExpansionMod : IMod, IDisposable
         await Game.SendAtlasSlots(player, $"Atlas Expansion refund {node.Name}");
         AtlasExpansionApi.NotifyChanged(player, preset);
         _log($"{player.Character.Name}: refunded Atlas Expansion '{node.Name}' (preset {preset + 1}, +{node.Cost} pts)");
-        return (true, $"Refunded {node.Name} (+{node.Cost} Atlas Passive Point{(node.Cost == 1 ? "" : "s")}, -1 Orb of Unmaking).");
+        return (true, T(player,
+            $"Refunded {displayName} (+{node.Cost} Atlas Passive Point{(node.Cost == 1 ? "" : "s")}, -1 Orb of Unmaking).",
+            $"已重置“{displayName}”（+{node.Cost} 点异界天赋点，-1 颗撤回石）。"));
     }
 
     async Task<(bool Ok, string Message)> TryRefundAllAsync(Player player)
@@ -234,10 +252,14 @@ public sealed class AtlasExpansionMod : IMod, IDisposable
         var presets = LoadPresets(stash);
         int count = presets[preset].Count;
         if (count == 0)
-            return (false, "No Atlas Expansion nodes are allocated on this preset.");
+            return (false, T(player,
+                "No Atlas Expansion nodes are allocated on this preset.",
+                "当前异界预设尚未分配任何扩展节点。"));
 
         if (!await ConsumeAtlasRespecPointAsync(player, count))
-            return (false, $"Refunding all {count} node(s) requires {count} Atlas Respec Point(s) (Orbs of Unmaking).");
+            return (false, T(player,
+                $"Refunding all {count} node(s) requires {count} Atlas Respec Point(s) (Orbs of Unmaking).",
+                $"重置全部 {count} 个节点需要 {count} 点异界天赋重置点（撤回石）。"));
 
         Saves.Atomically(() =>
         {
@@ -247,7 +269,9 @@ public sealed class AtlasExpansionMod : IMod, IDisposable
 
         await Game.SendAtlasSlots(player, "Atlas Expansion refund all");
         AtlasExpansionApi.NotifyChanged(player, preset);
-        return (true, $"Refunded all {count} Atlas Expansion node(s) on Preset {preset + 1}.");
+        return (true, T(player,
+            $"Refunded all {count} Atlas Expansion node(s) on Preset {preset + 1}.",
+            $"已重置预设 {preset + 1} 上的全部 {count} 个异界扩展节点。"));
     }
 
     /// <summary>Spends <paramref name="needed"/> Atlas Respec Points, automatically consuming Orbs of Unmaking from
@@ -328,7 +352,7 @@ public sealed class AtlasExpansionMod : IMod, IDisposable
         {
             preset,
             presetName = Game.AtlasTreeNames(player) is { Length: > 0 } names && preset < names.Length && !string.IsNullOrWhiteSpace(names[preset])
-                ? names[preset] : $"Atlas Tree {preset + 1}",
+                ? names[preset] : T(player, $"Atlas Tree {preset + 1}", $"异界天赋树 {preset + 1}"),
             totalPoints = TotalAtlasBudget(player, preset),
             vanillaSpent = preset < player.Character.AtlasPassives.Length ? player.Character.AtlasPassives[preset].Count : 0,
             expansionSpent = SpentPoints(player, preset),
@@ -336,10 +360,11 @@ public sealed class AtlasExpansionMod : IMod, IDisposable
             respecPoints = TotalRespecAvailable(player),
             allocated = alloc.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToArray(),
             branchIds = branches.Select(b => b.Id).ToArray(),
-            hubName = hub.Name,
-            hubLines = hub.Lines,
+            hubName = LocalizeNodeName(player, hub),
+            hubLines = LocalizeNodeLines(player, hub),
             toast,
             toggleKeybind = (_choices.Keybinds?.Toggle ?? "Ctrl+Shift+G").Trim(),
+            lang = ActiveLang(player),
         };
         await AtlasExpansionBus.SendTypedAsync(player, "TreeSummary", summary, "0x02c9 atlasexpansion TreeSummary");
 
@@ -348,13 +373,13 @@ public sealed class AtlasExpansionMod : IMod, IDisposable
             var visibleNodes = b.Nodes.Where(AtlasExpansionApi.IsNodeAvailable).Select(n => new
             {
                 id = n.Id,
-                name = n.Name,
+                name = LocalizeNodeName(player, n),
                 kind = (int)n.Kind,
                 cost = n.Cost,
                 x = n.X,
                 y = n.Y,
                 links = n.Links,
-                lines = n.Lines,
+                lines = LocalizeNodeLines(player, n),
                 accent = n.AccentHex ?? b.AccentHex,
                 requiresMod = n.RequiresMod ?? "",
             }).ToArray();
@@ -362,8 +387,8 @@ public sealed class AtlasExpansionMod : IMod, IDisposable
             var bMsg = new
             {
                 id = b.Id,
-                name = b.Name,
-                description = b.Description,
+                name = LocalizeBranchName(player, b),
+                description = LocalizeBranchDescription(player, b),
                 accent = b.AccentHex,
                 nodes = visibleNodes,
             };
@@ -417,17 +442,48 @@ public sealed class AtlasExpansionMod : IMod, IDisposable
             if (AtlasExpansionBus.HasClientPlugin(player)) await PushStateAsync(player, msg);
             return;
         }
+        if (sub is "lang" or "language")
+        {
+            string charKey = player.Character.Name ?? "";
+            if (args.Length >= 2)
+            {
+                string raw = args[1].Trim().ToLowerInvariant();
+                if (raw is not ("en" or "en-us" or "en-gb" or "english" or "zh" or "zh-cn" or "zh-hans" or "cn" or "chinese"))
+                {
+                    await Reply(player, T(player,
+                        "Usage: /atlasexp lang [en|zh]",
+                        "用法：/atlasexp lang [en|zh]"));
+                    return;
+                }
+                string normalized = NormalizeLanguageChoice(raw);
+                _langOverride[charKey] = normalized;
+                if (AtlasExpansionBus.HasClientPlugin(player))
+                    await PushStateAsync(player);
+            }
+            string active = ActiveLang(player);
+            await Reply(player, active == "zh"
+                ? "异界天赋树扩展语言：简体中文（zh）。可用 /atlasexp lang [en|zh] 切换。"
+                : "Atlas Tree Expansion language: English (en). Switch with /atlasexp lang [en|zh].");
+            return;
+        }
         if (sub == "list")
         {
             var alloc = GetAllocatedSet(player, preset);
-            await Reply(player, $"Atlas Tree Expansion (Preset {preset + 1} | {AvailableAtlasPoints(player, preset)} pts available, {TotalRespecAvailable(player)} respec):");
+            await Reply(player, T(player,
+                $"Atlas Tree Expansion (Preset {preset + 1} | {AvailableAtlasPoints(player, preset)} pts available, {TotalRespecAvailable(player)} respec):",
+                $"异界天赋树扩展（预设 {preset + 1} | 可用天赋点：{AvailableAtlasPoints(player, preset)}，撤回石：{TotalRespecAvailable(player)}）："));
             foreach (var b in AtlasExpansionApi.Branches)
             {
-                await Reply(player, $"  [{b.Name}] {b.Description}");
+                await Reply(player, $"  [{LocalizeBranchName(player, b)}] {LocalizeBranchDescription(player, b)}");
                 foreach (var n in b.Nodes.Where(AtlasExpansionApi.IsNodeAvailable))
                 {
-                    string tag = alloc.Contains(n.Id) ? "[ON]" : AtlasExpansionApi.CanReach(alloc, n.Id) ? "[OPEN]" : "[LOCK]";
-                    await Reply(player, $"    {tag} {n.Id} — {n.Name} ({n.Cost} pt{(n.Cost == 1 ? "" : "s")}): {string.Join(" | ", n.Lines)}");
+                    string tag = alloc.Contains(n.Id)
+                        ? T(player, "[ON]", "[已分配]")
+                        : AtlasExpansionApi.CanReach(alloc, n.Id)
+                            ? T(player, "[OPEN]", "[可分配]")
+                            : T(player, "[LOCK]", "[未解锁]");
+                    string costStr = T(player, $"{n.Cost} pt{(n.Cost == 1 ? "" : "s")}", $"{n.Cost} 点");
+                    await Reply(player, $"    {tag} {n.Id} — {LocalizeNodeName(player, n)} ({costStr}): {string.Join(" | ", LocalizeNodeLines(player, n))}");
                 }
             }
             return;
@@ -435,9 +491,13 @@ public sealed class AtlasExpansionMod : IMod, IDisposable
 
         // status / help
         var current = GetAllocatedSet(player, preset);
-        await Reply(player, $"Atlas Tree Expansion (Preset {preset + 1}): {current.Count} node(s) allocated ({SpentPoints(player, preset)} pts spent, " +
+        await Reply(player, T(player,
+            $"Atlas Tree Expansion (Preset {preset + 1}): {current.Count} node(s) allocated ({SpentPoints(player, preset)} pts spent, " +
             $"{AvailableAtlasPoints(player, preset)} pts free, {TotalRespecAvailable(player)} Orbs of Unmaking). " +
-            $"Commands: /atlasexp list | /atlasexp alloc <id> | /atlasexp refund <id> | /atlasexp reset");
+            $"Commands: /atlasexp list | /atlasexp lang [en|zh] | /atlasexp alloc <id> | /atlasexp refund <id> | /atlasexp reset",
+            $"异界天赋树扩展（预设 {preset + 1}）：已分配 {current.Count} 个节点（已用 {SpentPoints(player, preset)} 点，" +
+            $"剩余 {AvailableAtlasPoints(player, preset)} 点，可用撤回石 {TotalRespecAvailable(player)} 颗）。" +
+            $"命令：/atlasexp list | /atlasexp lang [en|zh] | /atlasexp alloc <id> | /atlasexp refund <id> | /atlasexp reset"));
     }
 
     static Task Reply(Player player, string text) =>

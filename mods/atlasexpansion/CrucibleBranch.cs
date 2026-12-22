@@ -17,7 +17,7 @@ namespace LocalExile.AtlasExpansion;
 ///   <item><b>Crucible of Excitement</b> (10 pts, requires <c>excitingitems</c>): Forges tiered unique Exciting Crucible Modifiers into newly revealed &amp; combined trees (including Unique weapons &amp; shields) while keeping vanilla Crucible mods as the primary pool.</item>
 /// </list>
 /// </summary>
-internal sealed class CrucibleBranch(AtlasExpansionMod.Choices choices, Action<string> log)
+internal sealed class CrucibleBranch(AtlasExpansionMod.Choices choices, Action<string> log, Func<Player, bool>? isZh = null)
 {
     public const string BranchId = "crucible";
     public const string EnableNodeId = "crucible_enable";
@@ -356,7 +356,9 @@ internal sealed class CrucibleBranch(AtlasExpansionMod.Choices choices, Action<s
                         if (forged.Count > 0)
                         {
                             treeChanged = true;
-                            announcements.Add($"Crucible of Excitement forged: {string.Join(", ", forged)}");
+                            announcements.Add(isZh?.Invoke(player) == true
+                                ? $"惊喜熔炉锻造出：{string.Join(", ", forged)}"
+                                : $"Crucible of Excitement forged: {string.Join(", ", forged)}");
                         }
                     }
 
@@ -390,7 +392,9 @@ internal sealed class CrucibleBranch(AtlasExpansionMod.Choices choices, Action<s
                             }
                             catch { }
                         }
-                        announcements.Add($"+{bonusXp} bonus Crucible XP (+{xpBonusPct}% Atlas Expansion)");
+                        announcements.Add(isZh?.Invoke(player) == true
+                            ? $"+{bonusXp} 额外熔炉经验（异界天赋树扩展 +{xpBonusPct}%）"
+                            : $"+{bonusXp} bonus Crucible XP (+{xpBonusPct}% Atlas Expansion)");
                     }
                 }
 
@@ -490,7 +494,9 @@ internal sealed class CrucibleBranch(AtlasExpansionMod.Choices choices, Action<s
         uint dropId = player.Instance.Ground.Add(lying, player);
         string name = catalog.ByHash(geode.TypeHash)?.Name ?? "Crucible Geode";
         await Game.SendGroundItem(player, dropId, lying, $"atlasexpansion: bonus {name}", justDropped: true);
-        await Program.Send(player, InstanceChat.ChatLine($"Atlas Expansion: Bonus {name} dropped!"), "0x0017 bonus crucible geode");
+        await Program.Send(player, InstanceChat.ChatLine(isZh?.Invoke(player) == true
+            ? $"异界天赋树扩展：额外掉落 {name}！"
+            : $"Atlas Expansion: Bonus {name} dropped!"), "0x0017 bonus crucible geode");
     }
 
     // ---- Crucible StoredTree JSON helpers ----

@@ -13,5 +13,5 @@ Expand your endgame progression with a radial Atlas Passive Tree window built di
 
 - **Optional LECE UI:** The native radial window runs through LECE (`atlasexpansion.Client.dll`), and you can still view and allocate every node via chat if you play without LECE.
 - **All Chat Commands:** All chat commands are listed in Waypoint's **Commands** tab.
-- **Settings:** Tune `crucibleBaseSpawnChance`, `excitingKeystoneCost`, `excitingModChancePerNode`, `excitingMaxNodesPerTree`, and the toggle keybind (`Ctrl+Shift+G` by default) in Waypoint's Mods panel or `data/mods/atlasexpansion.json`.
+- **Settings:** Tune `language` (`en` default, or `zh` for Simplified Chinese across chat messages, Waypoint settings/metadata, and LECE UI; also switchable per character with `/atlasexp lang [en|zh]`), `crucibleBaseSpawnChance`, `excitingKeystoneCost`, `excitingModChancePerNode`, `excitingMaxNodesPerTree`, and the toggle keybind (`Ctrl+Shift+G` by default) in Waypoint's Mods panel or `data/mods/atlasexpansion.json`.
 - **For Modders (`AtlasExpansionApi`):** Other mods can register their own outward radial branches from the center `Atlas Nexus` hub, inspect allocated nodes per active preset (`HasNode`, `StatTotal`), and subscribe to `AllocationsChanged`.
