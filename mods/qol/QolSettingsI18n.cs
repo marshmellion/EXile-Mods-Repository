@@ -253,7 +253,7 @@ public sealed partial class QolMod
         {
             ["auto"] = ("Auto (detect client / system) / 自动检测", "自动检测（按客户端或系统语言） / Auto"),
             ["en"] = ("English", "English（英文）"),
-            ["zh"] = ("简体中文 (Simplified Chinese)", "简体中文"),
+            ["zh"] = ("简体中文（opcck汉化）", "简体中文（opcck汉化）"),
         },
         ["maps.rarities"] = new(StringComparer.Ordinal)
         {
@@ -263,24 +263,128 @@ public sealed partial class QolMod
         },
     };
 
+    sealed record CommandText(string EnDesc, string ZhDesc, string EnCategory, string ZhCategory);
+
+    const string ManifestNameEn = "Quality of Life";
+    const string ManifestNameZh = "游戏体验优化(Quality of Life)";
+    const string ManifestDescEn = "All-in-one Quality of Life suite for mapping, looting, stash organisation, mass identifying, currency price popups, and 65,000 stack sizes, with optional native LECE in-game panels.";
+    const string ManifestDescZh = "一站式游戏体验优化套件：涵盖刷图吸取、智能存仓整理、批量鉴定、通货拾取物价弹窗、65,000 堆叠上限，并支持原生 LECE 游戏内快捷按钮与面板。";
+
+    static readonly Dictionary<string, CommandText> CommandTexts = new(StringComparer.Ordinal)
+    {
+        ["/qol status"] = new(
+            "Show active QoL toggles, current loot filter, stash state, and LECE connection status.",
+            "显示当前 QoL 开关状态、物品过滤器、仓库状态与 LECE 连接状态。",
+            "General", "常规"),
+        ["/qol deposit"] = new(
+            "Smart-deposit inventory items (and Rucksack items when enabled) into Special Tabs, affinity tabs, category tabs, or the open tab (Default hotkey: F7).",
+            "将背包（及开启后的副背包）物品智能存入专属仓库页、亲和页、分类页或当前打开的仓库页（默认快捷键：F7）。",
+            "Stash", "仓库"),
+        ["/qol vendor"] = new(
+            "Vendor every item in the currently open stash tab (press twice to confirm when vendorConfirm is enabled).",
+            "一键出售当前打开仓库页中的全部物品（开启二次确认时需连续执行两次）。",
+            "Stash", "仓库"),
+        ["/qol sort"] = new(
+            "Stack and sort items in your inventory (and Rucksack grid when enabled) (Default hotkey: F6).",
+            "合并堆叠并整理背包（及开启后的副背包）物品（默认快捷键：F6）。",
+            "Inventory", "背包"),
+        ["/qol sorttab"] = new(
+            "Sort and compact items inside the currently open stash tab.",
+            "整理并紧凑排列当前打开仓库页中的物品。",
+            "Stash", "仓库"),
+        ["/qol id"] = new(
+            "Identify all unidentified items in your inventory and Rucksack (aliases: /qol identify, /qol idinv).",
+            "鉴定背包与副背包中所有未鉴定物品（别名：/qol identify、/qol idinv）。",
+            "Identify", "鉴定"),
+        ["/qol idtab"] = new(
+            "Identify all unidentified items in the currently open stash tab (alias: /qol identifytab).",
+            "鉴定当前打开仓库页中所有未鉴定物品（别名：/qol identifytab）。",
+            "Identify", "鉴定"),
+        ["/qol idground"] = new(
+            "Identify all filter-shown unidentified items on the ground in your current area (aliases: /qol idloot, /qol identifyground; Default hotkey: F4).",
+            "鉴定当前区域地面上所有过滤器显示的未鉴定物品（别名：/qol idloot、/qol identifyground；默认快捷键：F4）。",
+            "Identify", "鉴定"),
+        ["/qol maps"] = new(
+            "Perform 3-to-1 map upgrades inside the open Map Tab.",
+            "在地图仓库页中批量执行异界地图三合一升阶。",
+            "Stash", "仓库"),
+        ["/qol loot"] = new(
+            "Vacuum filter-shown ground loot and gold to your feet (Default hotkey: F5).",
+            "将地面上过滤器显示的掉落物与金币吸取到脚下（默认快捷键：F5）。",
+            "Loot", "掉落"),
+        ["/qol filter"] = new(
+            "Show the active PoE loot filter and re-sweep ground items immediately.",
+            "查看当前生效的物品过滤器并立即重新扫描地面物品。",
+            "Loot", "掉落"),
+        ["/qol portal"] = new(
+            "Open a town portal without needing or consuming a Portal Scroll (also works via PoE's Use Portal Scroll keybind).",
+            "无需携带或消耗传送卷轴即可开启回城传送门（也可直接按游戏原生传送门快捷键）。",
+            "Utilities", "实用工具"),
+        ["/qol open"] = new(
+            "Activate an openable non-Atlas Map Device item such as an invitation, Black Barya, or Reliquary Key (alias: /qol openmap).",
+            "开启地图装置中可激活的非异界地图物品，如邀请、黑巴雅或圣物库钥匙（别名：/qol openmap）。",
+            "Utilities", "实用工具"),
+        ["/open [map|<exact item name>]"] = new(
+            "Activate a non-Atlas Map Device item, optionally matching an exact item name.",
+            "开启地图装置中的非异界物品，可指定精确物品名。",
+            "Utilities", "实用工具"),
+        ["/openmap [<exact item name>]"] = new(
+            "Shortcut alias for /open to activate non-Atlas Map Device items.",
+            "/open 的快捷别名，用于开启非异界地图装置物品。",
+            "Utilities", "实用工具"),
+        ["/qol recipes"] = new(
+            "Unlock all Crafting Bench recipes for the current league and sync live (aliases: /qol crafts, /qol unlockrecipes, /qol unlock).",
+            "解锁当前赛季全部工艺台配方并实时同步（别名：/qol crafts、/qol unlockrecipes、/qol unlock）。",
+            "Utilities", "实用工具"),
+        ["/qol prices [on|off]"] = new(
+            "Toggle Chaos/Divine currency pickup price popups for this character (Default hotkey: F11).",
+            "开关当前角色的通货拾取混沌石/神圣石物价弹窗（默认快捷键：F11）。",
+            "Toggles", "功能开关"),
+        ["/qol autogold [on|off]"] = new(
+            "Toggle automatic direct-to-stash gold collection when gold drops.",
+            "开关掉落金币自动直接入库。",
+            "Toggles", "功能开关"),
+        ["/qol autohide [on|off]"] = new(
+            "Toggle automatic removal of ground items hidden by your loot filter (excluding gold, quest items, and items you dropped).",
+            "开关自动清理被过滤器隐藏的地面掉落物（绝不清理金币、任务物品及手动丢弃物品）。",
+            "Toggles", "功能开关"),
+        ["/qol autostash [on|off]"] = new(
+            "Toggle automatic pickup and stashing of dropped currency, fragments, scarabs, and other stackables.",
+            "开关自动拾取并入库掉落的通货、碎片、圣甲虫等可堆叠物品。",
+            "Toggles", "功能开关"),
+        ["/qol rucksack [deposit|sort|id] [on|off]"] = new(
+            "Toggle Rucksack support for deposit, sort, or identify individually (or deposit + sort together when sub-option is omitted).",
+            "分别开关副背包的存仓、整理或鉴定支持（省略子项时同时开关存仓与整理）。",
+            "Toggles", "功能开关"),
+        ["/qol lang [auto|en|zh]"] = new(
+            "Show or switch QoL display language (auto, English, or Simplified Chinese) for chat messages and LECE in-game UI.",
+            "查看或实时切换 QoL 聊天提示与 LECE 游戏内界面的显示语言（auto/en/zh）。",
+            "Toggles", "功能开关"),
+    };
+
     static readonly JsonSerializerOptions SettingsWriteOptions = new()
     {
         WriteIndented = true,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    /// <summary>Updates <c>settings.json</c> labels/descriptions in-place to match the active configured language
-    /// (same pattern as <c>liveeconomy</c>'s <c>ShowLeague</c>). Writes to disk only when text actually changes so
-    /// Gateway hot-reload never loops.</summary>
+    /// <summary>Updates <c>settings.json</c> and <c>mod.json</c> display texts in-place to match the active configured
+    /// language (same pattern as <c>liveeconomy</c>'s <c>ShowLeague</c>). Writes to disk only when text actually changes
+    /// so Gateway hot-reload never loops.</summary>
     void SyncSettingsLabels(string modFolder)
     {
-        string path = Path.Combine(modFolder, "settings.json");
+        bool zh = IsZh();
+        SyncSettingsJson(Path.Combine(modFolder, "settings.json"), zh);
+        SyncManifestJson(Path.Combine(modFolder, "mod.json"), zh);
+    }
+
+    void SyncSettingsJson(string path, bool zh)
+    {
         if (!File.Exists(path)) return;
         try
         {
             var root = JsonNode.Parse(File.ReadAllText(path));
             if (root?["settings"] is not JsonObject settingsObj) return;
-            bool zh = IsZh();
             bool changed = ApplySettingNodes(settingsObj, "", zh);
             if (!changed) return;
             string updated = root.ToJsonString(SettingsWriteOptions) + "\n";
@@ -289,6 +393,56 @@ public sealed partial class QolMod
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
         {
             _log($"settings.json language sync skipped: {e.Message}");
+        }
+    }
+
+    void SyncManifestJson(string path, bool zh)
+    {
+        if (!File.Exists(path)) return;
+        try
+        {
+            var root = JsonNode.Parse(File.ReadAllText(path)) as JsonObject;
+            if (root is null) return;
+            bool changed = false;
+            string wantName = zh ? ManifestNameZh : ManifestNameEn;
+            if ((string?)root["name"] != wantName)
+            {
+                root["name"] = wantName;
+                changed = true;
+            }
+            string wantDesc = zh ? ManifestDescZh : ManifestDescEn;
+            if ((string?)root["description"] != wantDesc)
+            {
+                root["description"] = wantDesc;
+                changed = true;
+            }
+            if (root["commands"] is JsonArray cmds)
+            {
+                foreach (var entry in cmds)
+                {
+                    if (entry is not JsonObject cmdObj || (string?)cmdObj["command"] is not { } cmd) continue;
+                    if (!CommandTexts.TryGetValue(cmd, out var text)) continue;
+                    string wantCmdDesc = zh ? text.ZhDesc : text.EnDesc;
+                    if ((string?)cmdObj["description"] != wantCmdDesc)
+                    {
+                        cmdObj["description"] = wantCmdDesc;
+                        changed = true;
+                    }
+                    string wantCat = zh ? text.ZhCategory : text.EnCategory;
+                    if ((string?)cmdObj["category"] != wantCat)
+                    {
+                        cmdObj["category"] = wantCat;
+                        changed = true;
+                    }
+                }
+            }
+            if (!changed) return;
+            string updated = root.ToJsonString(SettingsWriteOptions) + "\n";
+            File.WriteAllText(path, updated);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+        {
+            _log($"mod.json language sync skipped: {e.Message}");
         }
     }
 
